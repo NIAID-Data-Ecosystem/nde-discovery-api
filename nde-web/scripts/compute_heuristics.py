@@ -235,9 +235,14 @@ def agg_defined_term(field: str) -> list[dict[str, Any]]:
 
 
 def agg_spatial_coverage() -> list[dict[str, Any]]:
-    """Unique ``spatialCoverage.name`` values."""
+    """Unique ``spatialCoverage.name`` values.
+
+    Places where samples are held (locationType "item location", the schema's
+    replacement for itemLocation) say where a repository is, not what it covers.
+    """
     return [
         {"$unwind": "$spatialCoverage"},
+        {"$match": {"spatialCoverage.locationType": {"$ne": "item location"}}},
         {
             "$group": {
                 "_id": "$spatialCoverage.name",

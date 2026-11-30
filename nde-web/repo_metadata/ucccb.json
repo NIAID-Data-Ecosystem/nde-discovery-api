@@ -38,7 +38,7 @@
     "NCBI tax id": "infectiousAgent.identifier",
     "doi": "doi",
     "Name and taxonomic classification.LPSN.synonyms": "infectiousAgent.alternateName",
-    "Isolation, sampling and environmental information": "sampleType, locationOfOrigin, species, dateProcessed, dateCollected, collectionMethod, environmentalSystem",
+    "Isolation, sampling and environmental information": "sampleType, spatialCoverage, species, dateProcessed, dateCollected, collectionMethod, environmentalSystem",
     "Sequence information": "isBasisFor",
     "Literature.culture collection no.": "identifier",
     "Literature.literature": "citation",

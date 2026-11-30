@@ -51,11 +51,21 @@ COMPUTATIONAL_TOOL_RECOMMENDED = [
     "interactionStatistic",
     "license",
     "identifier",
-    "url"
+    "url",
+    "creditText",
+    "infectiousAgent",
+    "healthCondition",
+    "species"
 ]
 
 COMPUTATIONAL_TOOL_REQUIRED_AUGMENTED = ['funding']
-COMPUTATIONAL_TOOL_RECOMMENDED_AUGMENTED = ["citation", "topicCategory"]
+COMPUTATIONAL_TOOL_RECOMMENDED_AUGMENTED = [
+    "species",
+    "infectiousAgent",
+    "healthCondition",
+    "citation",
+    "topicCategory"
+]
 
 RESOURCE_CATALOG_REQUIRED = [
     "date",
@@ -95,7 +105,10 @@ RESOURCE_CATALOG_RECOMMENDED = [
     "collectionSize",
     "hasAPI",
     "hasDownload",
-    "collectionType"
+    "collectionType",
+    "creditText",
+    "creativeWorkStatus",
+    "publishingPrinciples"
 ]
 
 RESOURCE_CATALOG_REQUIRED_AUGMENTED = ["funding", "measurementTechnique"]
@@ -123,6 +136,7 @@ DATA_COLLECTION_RECOMMENDED = [
     "citation",
     "conditionsOfAccess",
     "creator",
+    "creditText",
     "dateCreated",
     "datePublished",
     "exampleOfWork",
@@ -134,6 +148,7 @@ DATA_COLLECTION_RECOMMENDED = [
     "license",
     "measurementTechnique",
     "sameAs",
+    "sample",
     "spatialCoverage",
     "species",
     "temporalCoverage",
@@ -182,7 +197,6 @@ SAMPLE_RECOMMENDED_FIELDS = [
     "instrument",
     "collector",
     "contributor",
-    "locationOfOrigin",
     "citation",
     "dateModified",
     "dateCollected",
@@ -191,11 +205,55 @@ SAMPLE_RECOMMENDED_FIELDS = [
     "keywords",
     "sdPublisher",
     "sourceOrganization",
+    "spatialCoverage",
     "topicCategory",
+    "creativeWorkStatus",
 ]
 
 SAMPLE_REQUIRED_AUGMENTED_FIELDS = []
-SAMPLE_RECOMMENDED_AUGMENTED_FIELDS = []
+SAMPLE_RECOMMENDED_AUGMENTED_FIELDS = [
+    "species",
+    "infectiousAgent",
+    "healthCondition",
+    "citation",
+    "topicCategory"
+]
+
+INFERENCE_REQUIRED_FIELDS = [
+    "observationType",
+    "includedInDataCatalog",
+    "measurementQualifier",
+    "measuredProperty",
+    "observationAbout",
+    "value",
+    "url",
+    "date",
+]
+
+INFERENCE_RECOMMENDED_FIELDS = [
+    "semanticMapping",
+    "analyticalMethod",
+    "infectiousAgent",
+    "species",
+    "healthCondition",
+    "measurementTechnique",
+    "measurementDenominator",
+    "observationDate",
+    "variableMeasured",
+    "unitCode",
+    "unitText",
+    "identifier",
+    "name",
+    "subjectOf",
+]
+
+INFERENCE_REQUIRED_AUGMENTED_FIELDS = []
+INFERENCE_RECOMMENDED_AUGMENTED_FIELDS = [
+    "species",
+    "infectiousAgent",
+    "healthCondition",
+    "measurementTechnique"
+]
 
 DATASET_REQUIRED_FIELDS = [
     "name",
@@ -231,6 +289,8 @@ DATASET_RECOMMENDED_FIELDS = [
     "identifier",
     "usageInfo",
     "interactionStatistic",
+    "sample",
+    "creditText",
 ]
 
 DATASET_REQUIRED_AUGMENTED_FIELDS = ["funding", "measurementTechnique"]
@@ -504,6 +564,12 @@ class MetadataCompatibilityCalculator:
             recommended_fields = SAMPLE_RECOMMENDED_FIELDS
             required_augmented_fields = SAMPLE_REQUIRED_AUGMENTED_FIELDS
             recommended_augmented_fields = SAMPLE_RECOMMENDED_AUGMENTED_FIELDS
+        elif datasource in ["gxa", "immunespace_signatures"]:
+            print(f"Using inference fields for {datasource}")
+            required_fields = INFERENCE_REQUIRED_FIELDS
+            recommended_fields = INFERENCE_RECOMMENDED_FIELDS
+            required_augmented_fields = INFERENCE_REQUIRED_AUGMENTED_FIELDS
+            recommended_augmented_fields = INFERENCE_RECOMMENDED_AUGMENTED_FIELDS
         else:
             # Default to dataset fields (same as original REQUIRED_FIELDS/RECOMMENDED_FIELDS)
             required_fields = DATASET_REQUIRED_FIELDS
