@@ -61,6 +61,11 @@ and other curated values. Empty cells keep existing values, except that
 `identifier` always follows the sheet: it is the last pipe-separated value of
 the `identifier` column (`https://www.iedb.org/ | iedb` becomes `iedb`), or an
 empty string when the cell has no pipe.
+`_RepoMatcherApproved` follows the sheet the same way. It is `true` only when
+the `_RepoMatcherApproved` cell is TRUE, and `false` when the cell is FALSE,
+blank, or anything else. The leading underscore marks it as an internal field,
+not a schema.org property. ODSET uses it to choose the sources the portal's
+Repository Matcher lists, and it is returned in `sourceInfo` under `/v1/metadata`.
 Source keys (`_id` and filenames), schedules, schema mappings, parent
 collections, and Mongo settings are also preserved. This change belongs
 to `staging`; production's `main` branch retains its SourceMetaCuration workflow.

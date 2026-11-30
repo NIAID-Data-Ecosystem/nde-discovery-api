@@ -15,15 +15,21 @@ RESOURCE_BASE_SHEET_URL = (
     f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit"
     f"#gid={RESOURCE_BASE_GID}"
 )
-REQUIRED_COLUMNS = {"name", "url", "abstract", "description"}
+# Without _RepoMatcherApproved, an older export would mark every source
+# unapproved and empty the portal's Repository Matcher.
+REQUIRED_COLUMNS = {
+    "name", "url", "abstract", "description", "_RepoMatcherApproved",
+}
 
 
 def validate_resource_base_tsv(path: Path) -> None:
     with path.open(newline="", encoding="utf-8-sig") as f:
         header = next(csv.reader(f, delimiter="\t"), [])
-    if not REQUIRED_COLUMNS.issubset(header):
+    missing = sorted(REQUIRED_COLUMNS.difference(header))
+    if missing:
         raise RuntimeError(
-            f"{path} does not look like RepoMetaCuration resource_base.tsv. "
+            f"{path} is not a current RepoMetaCuration resource_base.tsv "
+            f"(missing {', '.join(missing)}). "
             f"Download the resource_base tab as TSV from {RESOURCE_BASE_SHEET_URL}."
         )
 

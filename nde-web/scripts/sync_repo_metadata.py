@@ -15,10 +15,13 @@ merging, in order of increasing precedence:
 
 RepoMetaCuration is authoritative for descriptive metadata on staging.
 ``identifier`` is the source key after the last pipe in the sheet's
-``identifier`` column, or an empty string when that cell has no pipe. Other
-blank cells and unmatched sources preserve existing values. Source keys,
-schema mappings, schedules, and other ingestion settings stay in the JSON.
-Re-run any time the TSV or Google Sheet changes.
+``identifier`` column, or an empty string when that cell has no pipe.
+``_RepoMatcherApproved`` (internal, not schema.org) is true only when the
+sheet's ``_RepoMatcherApproved`` cell is TRUE; the portal's Repository
+Matcher lists only those sources. Other blank cells and unmatched sources
+preserve existing values. Source keys, schema mappings, schedules, and other
+ingestion settings stay in the JSON. Re-run any time the TSV or Google Sheet
+changes.
 
 Usage:
     python nde-web/scripts/sync_repo_metadata.py
@@ -85,6 +88,7 @@ FIELD_ORDER = [
     "dateCreated",
     "dateModified",
     "datePublished",
+    "_RepoMatcherApproved",
     "parentCollection",
     "schedule",
     "_mongoCollection",
@@ -181,6 +185,9 @@ RESOURCE_BASE_COLUMNS: dict[str, tuple[str, Any]] = {
     "dateCreated": ("dateCreated", None),
     "datePublished": ("datePublished", None),
     "creativeWorkStatus": ("creativeWorkStatus", None),
+    # ODSET's approval for the portal's Repository Matcher. The leading
+    # underscore marks an internal field, not a schema.org property.
+    "_RepoMatcherApproved": ("_RepoMatcherApproved", _coerce_bool),
 }
 
 
@@ -281,8 +288,9 @@ def load_priority_sheet_by_key() -> dict[str, dict[str, Any]]:
 
 def resource_base_record(row: dict[str, str]) -> dict[str, Any]:
     """Extract the source identifier and supported, nonblank descriptive fields."""
-    # Unlike other fields, an identifier cell without a key clears the old value.
-    record: dict[str, Any] = {"identifier": ""}
+    # Unlike other fields, an identifier cell without a key clears the old
+    # value, and the matcher approval is false unless the cell says TRUE.
+    record: dict[str, Any] = {"identifier": "", "_RepoMatcherApproved": False}
     for col, (field, coercer) in RESOURCE_BASE_COLUMNS.items():
         raw = (row.get(col) or "").strip()
         if not raw:

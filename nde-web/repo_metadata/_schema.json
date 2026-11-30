@@ -137,6 +137,10 @@
       "type": "object",
       "description": "Mongo query prepended to every heuristic aggregation"
     },
+    "_RepoMatcherApproved": {
+      "type": "boolean",
+      "description": "Internal flag, not a schema.org property: true when ODSET approved the source for the portal's Repository Matcher. Set from RepoMetaCuration's _RepoMatcherApproved column; false unless the cell is TRUE. Returned in sourceInfo under /v1/metadata."
+    },
     "abstract": {
       "type": "string",
       "description": "Refreshed from nonblank RepoMetaCuration values on staging"

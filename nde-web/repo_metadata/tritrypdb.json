@@ -18,6 +18,7 @@
   "conditionsOfAccess": "Closed",
   "hasAPI": true,
   "creativeWorkStatus": "Accepting Data",
+  "_RepoMatcherApproved": false,
   "parentCollection": {
     "id": "veupathdb"
   },

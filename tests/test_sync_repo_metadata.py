@@ -70,6 +70,7 @@ def test_sync_refreshes_descriptive_fields_and_preserves_ingestion_settings(
         "hasAPI": "FALSE",
         "isAccessibleForFree": "FALSE",
         "collectionType": "Portal | Data Repository",
+        "_RepoMatcherApproved": "TRUE",
     }])
     # A custom input must win over both the default path and older priority data.
     monkeypatch.setattr(sync_module, "RESOURCE_BASE_TSV", tmp_path / "absent.tsv")
@@ -92,6 +93,7 @@ def test_sync_refreshes_descriptive_fields_and_preserves_ingestion_settings(
     assert updated["hasAPI"] is False
     assert updated["isAccessibleForFree"] is False
     assert updated["collectionType"] == ["Portal", "Data Repository"]
+    assert updated["_RepoMatcherApproved"] is True
     for field in (
         "_id", "license", "schedule", "schema", "parentCollection",
         "_mongoCollection", "_mongoFilter",
@@ -113,7 +115,24 @@ def test_resource_base_record_uses_last_pipe_value_as_identifier(cell, identifie
         "identifier": cell,
     })
 
-    assert record == {"name": "Updated name", "identifier": identifier}
+    assert record == {
+        "name": "Updated name",
+        "identifier": identifier,
+        "_RepoMatcherApproved": False,
+    }
+
+
+@pytest.mark.parametrize("cell, approved", [
+    ("TRUE", True),
+    ("FALSE", False),
+    # A blank or unrecognized cell withdraws an earlier approval.
+    ("", False),
+    ("IGNORE", False),
+])
+def test_resource_base_record_sets_repo_matcher_approval(cell, approved):
+    record = sync_module.resource_base_record({"_RepoMatcherApproved": cell})
+
+    assert record["_RepoMatcherApproved"] is approved
 
 
 @pytest.mark.parametrize("cell", [
@@ -200,11 +219,16 @@ def test_reader_skips_broken_rows_but_accepts_quoted_multiline_cells(tmp_path):
     assert rows[0]["description"] == "First paragraph.\nSecond paragraph."
 
 
-def test_invalid_export_fails_before_writing(tmp_path, metadata_checkout):
+@pytest.mark.parametrize("header", [
+    "name\turl",
+    # An export from before the _RepoMatcherApproved column existed.
+    "\t".join(sorted(resource_base.REQUIRED_COLUMNS - {"_RepoMatcherApproved"})),
+])
+def test_invalid_export_fails_before_writing(tmp_path, metadata_checkout, header):
     path = metadata_checkout / "example.json"
     path.write_text('{"_id": "example"}\n')
     tsv = tmp_path / "wrong-tab.tsv"
-    tsv.write_text("name\turl\nExample\thttps://example.org\n")
+    tsv.write_text(f"{header}\nExample\thttps://example.org\n")
     with pytest.raises(SystemExit) as exc:
         sync_module.main(["--resource-base-tsv", str(tsv)])
     assert exc.value.code == 2

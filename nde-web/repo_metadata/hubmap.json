@@ -19,6 +19,7 @@
   "conditionsOfAccess": "Varied",
   "hasAPI": true,
   "creativeWorkStatus": "Accepting Data",
+  "_RepoMatcherApproved": false,
   "schedule": "Weekly",
   "schema": {
     "hubmap_id": "name",

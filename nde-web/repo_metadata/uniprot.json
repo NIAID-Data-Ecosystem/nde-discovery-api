@@ -26,6 +26,7 @@
   "dateCreated": "1986-11-27",
   "dateModified": "2024-03-27",
   "datePublished": "2003-12-14",
+  "_RepoMatcherApproved": true,
   "schedule": "Weekly",
   "schema": {
     "taxonomy.taxonId": "_id, name, url, description, species.identifier, species.url, includedInDataCatalog.archivedAt, exampleOfWork.potentialAction.target, isBasedOn.url",

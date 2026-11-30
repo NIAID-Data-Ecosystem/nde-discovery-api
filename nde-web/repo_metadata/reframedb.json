@@ -18,6 +18,7 @@
   ],
   "conditionsOfAccess": "Restricted",
   "hasAPI": true,
+  "_RepoMatcherApproved": false,
   "schedule": "Weekly",
   "schema": {
     "assay_id": "identifer",
