@@ -23,6 +23,13 @@ preserve existing values. Source keys, schema mappings, schedules, and other
 ingestion settings stay in the JSON. Re-run any time the TSV or Google Sheet
 changes.
 
+Every sync except a dry run, including one limited by ``--source``, also
+refreshes ``_repo_matcher_approved_catalogs.json`` in the same directory: the
+DDE ResourceCatalog IDs that approved rows link through ``sameAs``. Some
+approved repositories are not harvested sources, so the portal lists them
+only as catalog records; ``NDESourceHandler`` returns the IDs as
+``_RepoMatcherApprovedCatalogIds`` so the portal can approve those too.
+
 Usage:
     python nde-web/scripts/sync_repo_metadata.py
     python nde-web/scripts/sync_repo_metadata.py --source uniprot
@@ -38,6 +45,7 @@ import re
 import warnings
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 from resource_base import (
     RESOURCE_BASE_TSV,
@@ -50,6 +58,9 @@ from resource_base import (
 REPO_ROOT = Path(__file__).resolve().parents[2]
 HANDLERS_PY = REPO_ROOT / "nde-web" / "handlers.py"
 REPO_METADATA_DIR = REPO_ROOT / "nde-web" / "repo_metadata"
+# Read by NDESourceHandler. The leading underscore keeps the source loaders
+# from treating it as a source.
+REPO_MATCHER_CATALOGS_FILE = "_repo_matcher_approved_catalogs.json"
 PRIORITY_TSV = REPO_ROOT / "Priority repo metadata - ResourceCatalog.tsv"
 
 # Priority sheet column header -> NDE source key. Other columns are ignored
@@ -301,6 +312,41 @@ def resource_base_record(row: dict[str, str]) -> dict[str, Any]:
     return record
 
 
+def dde_catalog_id(same_as: str) -> str | None:
+    """Return the DDE record ID in a portal resource link, such as
+    ``https://data.niaid.nih.gov/resources?id=dde_42e839db86d4166d``."""
+    parsed = urlsplit(same_as.strip())
+    if parsed.path.rstrip("/") != "/resources":
+        return None
+    values = parse_qs(parsed.query).get("id", [])
+    if len(values) == 1 and re.fullmatch(r"dde_[0-9a-f]+", values[0]):
+        return values[0]
+    return None
+
+
+def repo_matcher_catalogs(rows: list[dict[str, str]]) -> dict[str, str]:
+    """Map the DDE ResourceCatalog IDs of approved rows to the rows' names.
+
+    Uses the same rule as ``_RepoMatcherApproved``: only a TRUE cell
+    approves. The names are only there to make the file easy to review.
+    """
+    approvals: dict[str, bool] = {}
+    catalogs: dict[str, str] = {}
+    for row in rows:
+        catalog_id = dde_catalog_id(row.get("sameAs") or "")
+        if catalog_id is None:
+            continue
+        approved = _coerce_bool(row.get("_RepoMatcherApproved") or "") is True
+        if approvals.setdefault(catalog_id, approved) != approved:
+            raise RuntimeError(
+                f"{catalog_id}: rows linking this catalog disagree on "
+                "_RepoMatcherApproved"
+            )
+        if approved:
+            catalogs.setdefault(catalog_id, row.get("name", "").strip())
+    return dict(sorted(catalogs.items()))
+
+
 def find_resource_base_row(
     rows: list[dict[str, str]],
     key: str,
@@ -406,16 +452,20 @@ def order_fields(data: dict[str, Any]) -> dict[str, Any]:
     return ordered
 
 
-def build(resource_base_tsv: Path | None = None) -> dict[str, dict[str, Any]]:
-    """Build the merged per-repo metadata dict."""
+def build(
+    resource_base_tsv: Path | None = None,
+    rows: list[dict[str, str]] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Build the merged per-repo metadata dict from the TSV or its ``rows``."""
     repos = load_existing_repo_jsons()
     legacy = load_source_info_from_handlers()
     for key, data in legacy.items():
         repos.setdefault(key, {})
         merge(repos[key], data)
-    rows = load_resource_base_rows(
-        resource_base_tsv if resource_base_tsv is not None else RESOURCE_BASE_TSV
-    )
+    if rows is None:
+        rows = load_resource_base_rows(
+            resource_base_tsv if resource_base_tsv is not None else RESOURCE_BASE_TSV
+        )
     priority_by_key = load_priority_sheet_by_key()
     # Keep optional priority-sheet supplements, then apply the current
     # resource_base curation. Only the supported columns can overwrite
@@ -451,6 +501,17 @@ def write(repos: dict[str, dict[str, Any]]) -> list[Path]:
     return written
 
 
+def write_repo_matcher_catalogs(catalogs: dict[str, str]) -> Path | None:
+    """Write the approved catalogs; return None when the file is unchanged."""
+    REPO_METADATA_DIR.mkdir(parents=True, exist_ok=True)
+    path = REPO_METADATA_DIR / REPO_MATCHER_CATALOGS_FILE
+    payload = _serialized(catalogs)
+    if path.exists() and path.read_text() == payload:
+        return None
+    path.write_text(payload)
+    return path
+
+
 def filter_repos(
     repos: dict[str, dict[str, Any]],
     source: str | None,
@@ -478,14 +539,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--source",
-        help="Only write this source key. Default: all sources.",
+        help=(
+            "Only write this source key. Default: all sources. The Repository "
+            "Matcher catalog list is refreshed either way."
+        ),
     )
     args = parser.parse_args(argv)
     resource_base_tsv = args.resource_base_tsv
     if not resource_base_tsv.is_absolute():
         resource_base_tsv = REPO_ROOT / resource_base_tsv
     try:
-        repos = build(resource_base_tsv)
+        rows = load_resource_base_rows(resource_base_tsv)
+        repos = build(rows=rows)
+        catalogs = repo_matcher_catalogs(rows)
     except (OSError, RuntimeError) as exc:
         parser.error(str(exc))
     try:
@@ -497,10 +563,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Would write {len(repos)} repo metadata files")
         for key in sorted(repos):
             print(f"  {key}: {len(repos[key])} fields")
+        print(f"Would list {len(catalogs)} approved Repository Matcher catalogs")
         return 0
     written = write(repos)
     rel = REPO_METADATA_DIR.relative_to(REPO_ROOT)
     print(f"Wrote {len(written)} files to {rel}")
+    if write_repo_matcher_catalogs(catalogs):
+        print(
+            f"Wrote {len(catalogs)} approved catalogs to "
+            f"{rel / REPO_MATCHER_CATALOGS_FILE}"
+        )
     return 0
 
 
