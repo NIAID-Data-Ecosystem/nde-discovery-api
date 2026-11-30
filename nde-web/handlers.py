@@ -129,11 +129,6 @@ _INTERNAL_SOURCE_INFO_FIELDS = {"_mongoCollection", "_mongoFilter"}
 # that share its Mongo collection list them instead.
 _HIDDEN_SOURCES = {"veupath_collections"}
 _source_info_cache = None
-# Written by scripts/sync_repo_metadata.py from RepoMetaCuration.
-_REPO_MATCHER_CATALOGS_PATH = os.path.join(
-    _REPO_METADATA_DIR, "_repo_matcher_approved_catalogs.json"
-)
-_repo_matcher_catalog_ids_cache = None
 
 _SOURCE_STAT_COUNT_OVERRIDES = {
     "empiar": {
@@ -191,19 +186,6 @@ def _load_source_info():
                         result[key][field] = value
         _source_info_cache = result
     return {k: dict(v) for k, v in _source_info_cache.items()}
-
-
-def _load_repo_matcher_catalog_ids():
-    """DDE ResourceCatalog IDs that ODSET approved for the portal's
-    Repository Matcher, sorted. Cached for the process lifetime."""
-    global _repo_matcher_catalog_ids_cache
-    if _repo_matcher_catalog_ids_cache is None:
-        catalogs = {}
-        if os.path.exists(_REPO_MATCHER_CATALOGS_PATH):
-            with open(_REPO_MATCHER_CATALOGS_PATH) as f:
-                catalogs = json.load(f)
-        _repo_matcher_catalog_ids_cache = sorted(catalogs)
-    return list(_repo_matcher_catalog_ids_cache)
 
 
 class BaseLoginHandler(BaseAPIHandler):
@@ -1337,11 +1319,5 @@ class NDESourceHandler(MetadataSourceHandler):
 
         for source, config in _SOURCE_STAT_COUNT_OVERRIDES.items():
             await self._refresh_source_stat_count(source, config, _meta)
-
-        # Some approved repositories are not harvested sources, so the
-        # portal lists them only as DDE ResourceCatalog records, which
-        # sourceInfo._RepoMatcherApproved can't reach. Underscore keys survive
-        # because index metadata is filtered before extras runs.
-        _meta["_RepoMatcherApprovedCatalogIds"] = _load_repo_matcher_catalog_ids()
 
         return _meta

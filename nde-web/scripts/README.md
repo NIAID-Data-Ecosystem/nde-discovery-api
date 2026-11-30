@@ -66,13 +66,6 @@ the `_RepoMatcherApproved` cell is TRUE, and `false` when the cell is FALSE,
 blank, or anything else. The leading underscore marks it as an internal field,
 not a schema.org property. ODSET uses it to choose the sources the portal's
 Repository Matcher lists, and it is returned in `sourceInfo` under `/v1/metadata`.
-Some approved repositories, such as TB Portals, are not harvested sources, so
-the matcher lists them only through their DDE ResourceCatalog records. Every
-sync except a dry run, with or without `--source`, therefore also refreshes
-`repo_metadata/_repo_matcher_approved_catalogs.json`, which maps the DDE
-catalog ID in each approved row's `sameAs` link to the row's name.
-`/v1/metadata` returns those IDs, sorted, as the top-level
-`_RepoMatcherApprovedCatalogIds` list.
 Source keys (`_id` and filenames), schedules, schema mappings, parent
 collections, and Mongo settings are also preserved. This change belongs
 to `staging`; production's `main` branch retains its SourceMetaCuration workflow.
@@ -243,7 +236,6 @@ Commit source-specific metadata outputs:
 
 ```text
 nde-web/repo_metadata/<source>.json
-nde-web/repo_metadata/_repo_matcher_approved_catalogs.json
 nde-web/repo_metadata/heuristics/<source>.json
 nde-web/metadata_completeness/cache_<source>.json
 ```

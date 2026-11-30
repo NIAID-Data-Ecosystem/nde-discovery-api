@@ -10,7 +10,6 @@ checkout. It checks the project-specific invariants that matter for the
 * common enum / shape fields use the expected local conventions
 * heuristic and metadata-completeness cache files parse
 * when ``--source`` is provided, generated heuristic/completeness files exist
-* the Repository Matcher catalog list maps DDE catalog IDs to names
 
 Usage:
     python nde-web/scripts/validate_repo_metadata.py
@@ -21,13 +20,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 REPO_METADATA_DIR = REPO_ROOT / "nde-web" / "repo_metadata"
-REPO_MATCHER_CATALOGS = REPO_METADATA_DIR / "_repo_matcher_approved_catalogs.json"
 HEURISTICS_DIR = REPO_METADATA_DIR / "heuristics"
 METADATA_COMPLETENESS_DIR = REPO_ROOT / "nde-web" / "metadata_completeness"
 
@@ -110,22 +107,6 @@ def validate_generated_json(path: Path, errors: list[str]) -> None:
             f"{path.relative_to(REPO_ROOT)}: top-level JSON must be an object")
 
 
-def validate_repo_matcher_catalogs(errors: list[str]) -> None:
-    if not REPO_MATCHER_CATALOGS.exists():
-        return
-    data = load_json(REPO_MATCHER_CATALOGS, errors)
-    if data is None:
-        return
-    if not isinstance(data, dict) or not all(
-        re.fullmatch(r"dde_[0-9a-f]+", key) and isinstance(name, str)
-        for key, name in data.items()
-    ):
-        errors.append(
-            f"{REPO_MATCHER_CATALOGS.relative_to(REPO_ROOT)}: must map DDE "
-            "catalog IDs (dde_...) to names"
-        )
-
-
 def validate_source_generated(source: str, errors: list[str]) -> None:
     required_paths = [
         HEURISTICS_DIR / f"{source}.json",
@@ -156,7 +137,6 @@ def main(argv: list[str] | None = None) -> int:
 
     for path in curated_paths(source):
         validate_curated(path, errors, warnings)
-    validate_repo_matcher_catalogs(errors)
 
     if source:
         validate_source_generated(source, errors)
