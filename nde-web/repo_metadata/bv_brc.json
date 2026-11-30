@@ -25,6 +25,7 @@
   "hasAPI": true,
   "hasDownload": "All Content",
   "creativeWorkStatus": "Accepting Data",
+  "_RepoMatcherApproved": true,
   "schedule": "Weekly",
   "schema": {
     "taxon_id": "infectiousAgent",

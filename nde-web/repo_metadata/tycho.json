@@ -17,6 +17,7 @@
   "conditionsOfAccess": "Closed",
   "isAccessibleForFree": true,
   "hasAPI": true,
+  "_RepoMatcherApproved": false,
   "schedule": "Weekly",
   "schema": {
     "identifier.identifier": "doi",

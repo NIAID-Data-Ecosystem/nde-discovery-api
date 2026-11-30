@@ -21,6 +21,7 @@
   "license": "https://pathoplexus.org/about/terms-of-use/data-use-terms",
   "isAccessibleForFree": true,
   "creativeWorkStatus": "Accepting Data",
+  "_RepoMatcherApproved": true,
   "schedule": "",
   "schema": {
     "components.schemas.Organism.emun": "_id, name, description, url",

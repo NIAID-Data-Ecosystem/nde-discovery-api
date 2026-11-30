@@ -62,3 +62,31 @@ def test_metadata_response_uses_build_sources(monkeypatch):
     # Subset sources borrow the version before VEuPath Collections is hidden.
     assert result["src"]["amoebadb"]["version"] == "veupath-version"
     assert "veupath_collections" not in result["src"]
+
+
+def test_metadata_keeps_repo_matcher_approval_but_not_mongo_settings(
+    monkeypatch,
+):
+    # The portal's Repository Matcher reads _RepoMatcherApproved from
+    # sourceInfo, so only the Mongo ingestion settings stay private.
+    monkeypatch.setattr(handlers, "_load_source_info", lambda: {
+        "zenodo": _source_info(
+            "Zenodo",
+            _RepoMatcherApproved=True,
+            _mongoCollection="zenodo",
+            _mongoFilter={"source": "zenodo"},
+        ),
+    })
+    monkeypatch.setattr(handlers, "_load_approved_source_keys", lambda: {"zenodo"})
+    handler = handlers.NDESourceHandler.__new__(handlers.NDESourceHandler)
+    monkeypatch.setattr(
+        handler, "calculate_metadata_compatibility_average", lambda source: None
+    )
+
+    source_info = handler.extras({"src": {"zenodo": {}}})["src"]["zenodo"][
+        "sourceInfo"
+    ]
+
+    assert source_info["_RepoMatcherApproved"] is True
+    assert "_mongoCollection" not in source_info
+    assert "_mongoFilter" not in source_info

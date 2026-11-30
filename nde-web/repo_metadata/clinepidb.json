@@ -22,6 +22,7 @@
   "conditionsOfAccess": "Varied",
   "hasAPI": true,
   "creativeWorkStatus": "Accepting Data",
+  "_RepoMatcherApproved": true,
   "schedule": "Weekly",
   "schema": {
     "Study_Design": "measurementTechnique",

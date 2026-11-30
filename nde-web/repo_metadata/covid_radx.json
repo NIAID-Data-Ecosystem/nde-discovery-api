@@ -24,6 +24,7 @@
   "conditionsOfAccess": "Restricted",
   "hasAPI": true,
   "creativeWorkStatus": "Accepting Data",
+  "_RepoMatcherApproved": true,
   "schedule": "Manual",
   "schema": {
     "@version": "version",

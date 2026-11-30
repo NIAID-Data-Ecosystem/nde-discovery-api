@@ -15,7 +15,7 @@ import sync_repo_metadata as sync_module  # noqa: E402
 
 def write_tsv(path, rows):
     fields = list(sync_module.RESOURCE_BASE_COLUMNS) + [
-        "_ProdApproved?", "_ResCatProdApproved?",
+        "_ProdApproved?", "_ResCatProdApproved?", "_RepoMatcherApproved",
     ]
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fields, delimiter="\t")
@@ -74,6 +74,7 @@ def test_sync_refreshes_descriptive_fields_and_preserves_ingestion_settings(
         "hasAPI": "FALSE",
         "isAccessibleForFree": "FALSE",
         "collectionType": "Portal | Data Repository",
+        "_RepoMatcherApproved": "TRUE",
     }])
     # A custom input must win over both the default path and older priority data.
     monkeypatch.setattr(sync_module, "RESOURCE_BASE_TSV", tmp_path / "absent.tsv")
@@ -97,6 +98,7 @@ def test_sync_refreshes_descriptive_fields_and_preserves_ingestion_settings(
     assert updated["hasAPI"] is False
     assert updated["isAccessibleForFree"] is False
     assert updated["collectionType"] == ["Portal", "Data Repository"]
+    assert updated["_RepoMatcherApproved"] is True
     for field in (
         "_id", "license", "schedule", "schema", "parentCollection",
         "_mongoCollection", "_mongoFilter",
@@ -179,11 +181,41 @@ def test_prod_approval_preserves_unapproved_sources_and_catalog_links(
     ])
 
     built = sync_module.build(tsv)
-    assert built["unapproved"] == originals["unapproved"]
+    # Only ODSET's matcher approval updates without _ProdApproved?.
+    assert built["unapproved"] == {
+        **originals["unapproved"], "_RepoMatcherApproved": False,
+    }
     assert built["approved"]["name"] == "Old approved name"
     assert built["approved"]["identifier"] == "approved"
     assert "sameAs" not in built["approved"]
     assert built["catalog_approved"]["sameAs"].endswith("dde_approved")
+
+
+@pytest.mark.parametrize("prod_approved", ["TRUE", "FALSE", "IGNORE"])
+@pytest.mark.parametrize("cell, approved", [
+    ("TRUE", True),
+    ("FALSE", False),
+    # A blank or unrecognized cell withdraws an earlier approval.
+    ("", False),
+    ("IGNORE", False),
+])
+def test_repo_matcher_approval_follows_sheet_whatever_prod_approval(
+    tmp_path, metadata_checkout, prod_approved, cell, approved
+):
+    original = {
+        "_id": "example", "name": "Example", "url": "https://example.org",
+        "schema": {}, "_RepoMatcherApproved": not approved,
+    }
+    (metadata_checkout / "example.json").write_text(json.dumps(original))
+    tsv = tmp_path / "curation.tsv"
+    write_tsv(tsv, [{
+        "name": "Example", "url": "https://example.org",
+        "_ProdApproved?": prod_approved, "_RepoMatcherApproved": cell,
+    }])
+
+    built = sync_module.build(tsv)["example"]
+
+    assert built["_RepoMatcherApproved"] is approved
 
 
 def test_shared_url_and_identifiers_do_not_collapse_veupath_sources():
@@ -260,11 +292,16 @@ def test_reader_skips_broken_rows_but_accepts_quoted_multiline_cells(tmp_path):
     assert rows[0]["description"] == "First paragraph.\nSecond paragraph."
 
 
-def test_invalid_export_fails_before_writing(tmp_path, metadata_checkout):
+@pytest.mark.parametrize("header", [
+    "name\turl",
+    # An export from before the _RepoMatcherApproved column existed.
+    "\t".join(sorted(resource_base.REQUIRED_COLUMNS - {"_RepoMatcherApproved"})),
+])
+def test_invalid_export_fails_before_writing(tmp_path, metadata_checkout, header):
     path = metadata_checkout / "example.json"
     path.write_text('{"_id": "example"}\n')
     tsv = tmp_path / "wrong-tab.tsv"
-    tsv.write_text("name\turl\nExample\thttps://example.org\n")
+    tsv.write_text(f"{header}\nExample\thttps://example.org\n")
     with pytest.raises(SystemExit) as exc:
         sync_module.main(["--resource-base-tsv", str(tsv)])
     assert exc.value.code == 2

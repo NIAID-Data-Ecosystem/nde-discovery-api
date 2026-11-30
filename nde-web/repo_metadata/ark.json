@@ -21,6 +21,7 @@
   "conditionsOfAccess": "Varied",
   "isAccessibleForFree": true,
   "hasAPI": true,
+  "_RepoMatcherApproved": false,
   "schedule": "Weekly",
   "schema": {
     "name": "name",

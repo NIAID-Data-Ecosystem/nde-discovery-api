@@ -21,6 +21,10 @@ last pipe in the sheet's ``identifier`` column, or an empty string when that
 cell has no pipe. ``name`` is preserved because the portal uses it as the
 exact ``includedInDataCatalog.name`` search filter; only
 ``sync_prod_approvals.py --activate-source-names`` changes it.
+``_RepoMatcherApproved`` (internal, not schema.org) follows the sheet for every
+matched row, approved or not: it is true only when the sheet's
+``_RepoMatcherApproved`` cell is TRUE, and the portal's Repository Matcher lists
+only those sources.
 Source keys, schema mappings, schedules, and ingestion settings are preserved.
 
 Usage:
@@ -88,6 +92,7 @@ FIELD_ORDER = [
     "dateCreated",
     "dateModified",
     "datePublished",
+    "_RepoMatcherApproved",
     "parentCollection",
     "schedule",
     "_mongoCollection",
@@ -150,6 +155,15 @@ def _coerce_bool(value: str) -> bool | None:
     if v in ("FALSE", "NO", "0"):
         return False
     return None
+
+
+def repo_matcher_approved(row: dict[str, str]) -> bool:
+    """ODSET's approval for the portal's Repository Matcher.
+
+    The leading underscore marks an internal field, not a schema.org
+    property. A blank or unrecognized cell is not an approval.
+    """
+    return _coerce_bool(row.get("_RepoMatcherApproved") or "") is True
 
 
 # The shared sheet also describes staging-only content. Inferences are not
@@ -436,6 +450,9 @@ def build(resource_base_tsv: Path | None = None) -> dict[str, dict[str, Any]]:
         tsv_row = find_resource_base_row(rows, key, data)
         if tsv_row is None:
             continue
+        # ODSET's matcher approval doesn't wait for _ProdApproved?, so a
+        # withdrawn approval takes effect even while curation is on hold.
+        data["_RepoMatcherApproved"] = repo_matcher_approved(tsv_row)
         if tsv_row.get("_ProdApproved?") != "TRUE":
             continue
         priority_row = priority_by_key.get(key)

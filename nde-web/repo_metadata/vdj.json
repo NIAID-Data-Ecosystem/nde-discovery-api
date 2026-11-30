@@ -18,6 +18,7 @@
   "isAccessibleForFree": true,
   "hasAPI": true,
   "creativeWorkStatus": "Accepting Data",
+  "_RepoMatcherApproved": true,
   "schedule": "Weekly",
   "schema": {
     "study.study_id": "identifier",

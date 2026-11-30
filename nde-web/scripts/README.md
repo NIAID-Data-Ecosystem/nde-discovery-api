@@ -102,6 +102,13 @@ approved DDE catalog card may be visible while its crawler source entry is
 hidden, as with BV-BRC. `_ResCatProdApproved? = NONE` marks a source without
 its own DDE ResourceCatalog record and is treated as unapproved.
 
+`_RepoMatcherApproved` is ODSET's approval for the portal's Repository
+Matcher. The leading underscore marks it as an internal field, not a
+schema.org property. Unlike the descriptive fields, it follows the sheet for
+every matched row, whatever its `_ProdApproved?` value. It is `true` only
+when the cell is TRUE, and `false` when the cell is FALSE, blank, or anything
+else. It is returned in `sourceInfo` under `/v1/metadata`.
+
 Approved rows set the source `identifier` to the last pipe-separated value of
 the sheet's `identifier` column (`https://www.iedb.org/ | iedb` becomes
 `iedb`), or an empty string when the cell has no pipe. `collectionType` is an

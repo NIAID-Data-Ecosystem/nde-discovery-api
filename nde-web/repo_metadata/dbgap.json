@@ -24,6 +24,7 @@
   "isAccessibleForFree": true,
   "hasAPI": true,
   "creativeWorkStatus": "Accepting Data",
+  "_RepoMatcherApproved": true,
   "schedule": "Manual",
   "schema": {
     "@accession": "identifier",
