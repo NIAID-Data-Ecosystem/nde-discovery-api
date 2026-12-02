@@ -218,6 +218,75 @@ def test_repo_matcher_approval_follows_sheet_whatever_prod_approval(
     assert built["_RepoMatcherApproved"] is approved
 
 
+def test_repo_matcher_catalogs_list_approved_dde_links():
+    rows = [
+        {"name": "TB Portals", "_RepoMatcherApproved": "TRUE",
+         "sameAs": "https://data.niaid.nih.gov/resources?id=dde_9142024b72770a67"},
+        {"name": "Unapproved", "_RepoMatcherApproved": "FALSE",
+         "sameAs": "https://data.niaid.nih.gov/resources?id=dde_aaaa"},
+        {"name": "Blank", "_RepoMatcherApproved": "",
+         "sameAs": "https://data.niaid.nih.gov/resources?id=dde_bbbb"},
+        {"name": "Not a DDE ID", "_RepoMatcherApproved": "TRUE",
+         "sameAs": "https://data.niaid.nih.gov/resources?id=other"},
+        {"name": "No link", "_RepoMatcherApproved": "TRUE"},
+    ]
+
+    assert sync_module.repo_matcher_catalogs(rows) == {
+        "dde_9142024b72770a67": "TB Portals",
+    }
+
+
+def test_repo_matcher_catalogs_reject_rows_that_disagree():
+    link = "https://data.niaid.nih.gov/resources?id=dde_aaaa"
+    rows = [
+        {"name": "First", "_RepoMatcherApproved": "TRUE", "sameAs": link},
+        {"name": "Second", "_RepoMatcherApproved": "FALSE", "sameAs": link},
+    ]
+
+    with pytest.raises(RuntimeError, match="disagree"):
+        sync_module.repo_matcher_catalogs(rows)
+
+
+def test_sync_writes_repo_matcher_catalogs_except_on_dry_run(
+    tmp_path, metadata_checkout
+):
+    (metadata_checkout / "example.json").write_text(json.dumps({
+        "_id": "example", "name": "Example", "url": "https://example.org",
+    }))
+    write_tsv(tmp_path / "curation.tsv", [
+        {"name": "Example", "url": "https://example.org"},
+        {
+            "name": "TB Portals", "url": "https://tbportals.niaid.nih.gov",
+            "_RepoMatcherApproved": "TRUE",
+            "sameAs": "https://data.niaid.nih.gov/resources?id=dde_9142024b72770a67",
+        },
+    ])
+    path = metadata_checkout / sync_module.REPO_MATCHER_CATALOGS_FILE
+    # Bootstrapping one source refreshes the catalog list too.
+    args = ["--resource-base-tsv", "curation.tsv", "--source", "example"]
+
+    assert sync_module.main([*args, "--dry-run"]) == 0
+    assert not path.exists()
+    assert sync_module.main(args) == 0
+    assert json.loads(path.read_text()) == {"dde_9142024b72770a67": "TB Portals"}
+    assert set(sync_module.load_existing_repo_jsons()) == {"example"}
+
+
+@pytest.mark.parametrize("prod_approved", ["TRUE", "FALSE", "IGNORE"])
+def test_repo_matcher_catalogs_ignore_prod_approval(prod_approved):
+    # Like the source flag, ODSET's approval doesn't wait for _ProdApproved?.
+    # Production serves only its approved catalogs, so others go unused.
+    rows = [{
+        "name": "TB Portals", "_RepoMatcherApproved": "TRUE",
+        "_ProdApproved?": prod_approved, "_ResCatProdApproved?": "FALSE",
+        "sameAs": "https://data.niaid.nih.gov/resources?id=dde_9142024b72770a67",
+    }]
+
+    assert sync_module.repo_matcher_catalogs(rows) == {
+        "dde_9142024b72770a67": "TB Portals",
+    }
+
+
 def test_shared_url_and_identifiers_do_not_collapse_veupath_sources():
     collections = {
         "name": "VEuPath Collections",

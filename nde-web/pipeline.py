@@ -1,8 +1,10 @@
 import asyncio
 import importlib
 import json
+import logging
 import time
 from functools import lru_cache
+from pathlib import Path
 
 import boto3
 from biothings.web.query import ESQueryBuilder, ESResultFormatter
@@ -78,6 +80,70 @@ def _build_public_type_filter():
             "minimum_should_match": 1,
         }
     }
+
+logger = logging.getLogger(__name__)
+
+# ODSET's approval for the portal's Repository Matcher
+# (NIAID-Data-Ecosystem/niaid-feedback#322). Sources carry it in sourceInfo
+# under /v1/metadata. Repositories that exist only as DDE ResourceCatalog
+# records get it on those records instead, from the catalog IDs that approved
+# RepoMetaCuration rows link through sameAs (written by
+# scripts/sync_repo_metadata.py). The leading underscore marks an internal
+# field, not a schema.org property.
+REPO_MATCHER_FIELD = "_RepoMatcherApproved"
+REPO_MATCHER_CATALOGS_PATH = (
+    Path(__file__).resolve().parent
+    / "repo_metadata"
+    / "_repo_matcher_approved_catalogs.json"
+)
+
+
+@lru_cache(maxsize=1)
+def _repo_matcher_approved_catalog_ids():
+    """Return the approved DDE catalog IDs, read once per worker."""
+    try:
+        with open(REPO_MATCHER_CATALOGS_PATH, encoding="utf-8") as f:
+            return frozenset(json.load(f))
+    except (OSError, ValueError):
+        # Fail closed: without the file no catalog is approved, so the matcher
+        # leaves catalog-only repositories out instead of showing unapproved
+        # ones.
+        logger.exception("Cannot read %s", REPO_MATCHER_CATALOGS_PATH)
+        return frozenset()
+
+
+def _repo_matcher_fields(options):
+    """Return whether hits get REPO_MATCHER_FIELD, and whether ``@type`` was
+    fetched only to decide that.
+
+    The field behaves like a stored one: full records carry it, and so does a
+    response whose ``fields`` name it. Only ResourceCatalog records get it, so
+    when ``fields`` names it without ``@type``, NDEQueryBuilder fetches
+    ``@type`` as well and NDEFormatter drops it again.
+    """
+    fields = options.get("_source")
+    if not isinstance(fields, list) or "all" in fields:
+        return True, False
+    if "-" + REPO_MATCHER_FIELD in fields:
+        return False, False
+    includes = [field for field in fields if not field.startswith("-")]
+    if not includes:
+        return True, False
+    if REPO_MATCHER_FIELD not in includes:
+        return False, False
+    type_requested = "@type" in includes or any("*" in field for field in includes)
+    return True, not type_requested
+
+
+def _set_repo_matcher_approval(doc, options):
+    wanted, type_fetched = _repo_matcher_fields(options)
+    if not wanted:
+        return
+    types = doc.pop("@type", None) if type_fetched else doc.get("@type")
+    if "ResourceCatalog" in (types if isinstance(types, list) else [types]):
+        doc[REPO_MATCHER_FIELD] = (
+            doc.get("_id") in _repo_matcher_approved_catalog_ids()
+        )
 
 
 def transform_lineage_response(response):
@@ -847,10 +913,21 @@ class NDEQueryBuilder(ESQueryBuilder):
                     f"__missing__{field}", "missing", field=field
                 )
 
-        return super().apply_extras(search, options)
+        search = super().apply_extras(search, options)
+
+        # NDEFormatter needs @type to tell which hits get _RepoMatcherApproved.
+        if _repo_matcher_fields(options)[1]:
+            source = search.to_dict().get("_source")
+            if isinstance(source, dict) and source.get("includes"):
+                search = search.source(includes=[*source["includes"], "@type"])
+        return search
 
 
 class NDEFormatter(ESResultFormatter):
+    def _transform_hit(self, doc, options):
+        _set_repo_matcher_approval(doc, options)
+        super()._transform_hit(doc, options)
+
     def transform_aggs(self, res):
         # Extract companion "missing" aggregation counts added by the builder.
         missing_counts = {}

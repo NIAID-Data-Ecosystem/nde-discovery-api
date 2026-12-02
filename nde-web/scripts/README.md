@@ -108,6 +108,17 @@ schema.org property. Unlike the descriptive fields, it follows the sheet for
 every matched row, whatever its `_ProdApproved?` value. It is `true` only
 when the cell is TRUE, and `false` when the cell is FALSE, blank, or anything
 else. It is returned in `sourceInfo` under `/v1/metadata`.
+Some repositories, such as TB Portals, are not harvested sources, so the
+matcher lists them only through their DDE ResourceCatalog records. Every sync
+except a dry run, with or without `--source`, therefore also refreshes
+`repo_metadata/_repo_matcher_approved_catalogs.json`, which maps the DDE
+catalog ID in each approved row's `sameAs` link to the row's name, again
+whatever the row's `_ProdApproved?` value. The query API sets
+`_RepoMatcherApproved` on ResourceCatalog records from that file: `true` for a
+listed ID and `false` for every other catalog. Full records carry it, and so
+do responses whose `fields` name it. Production serves only the catalogs in
+`prod_resource_catalog_ids`, so the flag only matters for those. Each API
+worker reads the file once, so restart the API after committing a new one.
 
 Approved rows set the source `identifier` to the last pipe-separated value of
 the sheet's `identifier` column (`https://www.iedb.org/ | iedb` becomes
@@ -218,6 +229,7 @@ Commit source-specific metadata outputs:
 
 ```text
 nde-web/repo_metadata/<source>.json
+nde-web/repo_metadata/_repo_matcher_approved_catalogs.json
 nde-web/repo_metadata/heuristics/<source>.json
 nde-web/metadata_completeness/cache_<source>.json
 ```
