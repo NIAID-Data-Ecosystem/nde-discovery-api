@@ -1,8 +1,8 @@
 {
-  "avg_augmented_recommended_ratio": 0.067,
-  "avg_augmented_required_ratio": 0.0396,
-  "avg_recommended_score_ratio": 0.4194,
-  "avg_required_ratio": 0.9623,
+  "avg_augmented_recommended_ratio": 0.0549,
+  "avg_augmented_required_ratio": 0.0391,
+  "avg_recommended_score_ratio": 0.3801,
+  "avg_required_ratio": 0.9626,
   "required_fields": {
     "name": 1.0,
     "description": 1.0,
@@ -11,7 +11,7 @@
     "measurementTechnique": 1.0,
     "includedInDataCatalog": 1.0,
     "distribution": 1.0,
-    "funding": 0.7587,
+    "funding": 0.7598,
     "date": 1.0
   },
   "recommended_fields": {
@@ -20,13 +20,13 @@
     "datePublished": 1.0,
     "citedBy": 0.0,
     "doi": 1.0,
-    "infectiousAgent": 0.2634,
-    "healthCondition": 0.0571,
-    "species": 0.2503,
+    "infectiousAgent": 0.219,
+    "healthCondition": 0.0659,
+    "species": 0.2314,
     "variableMeasured": 0.0,
     "citation": 0.9997,
     "conditionsOfAccess": 1.0,
-    "isBasedOn": 0.0013,
+    "isBasedOn": 0.0012,
     "keywords": 1.0,
     "license": 0.0,
     "sdPublisher": 0.0,
@@ -35,19 +35,21 @@
     "topicCategory": 1.0,
     "identifier": 1.0,
     "usageInfo": 0.0,
-    "interactionStatistic": 0.0
+    "interactionStatistic": 0.0,
+    "sample": 0.0,
+    "creditText": 0.0
   },
   "sum_required_coverage": 8.76,
-  "sum_recommended_coverage": 9.57,
+  "sum_recommended_coverage": 9.52,
   "required_augmented_fields_coverage": {
     "funding": 0.36,
     "measurementTechnique": 0.0
   },
   "recommended_augmented_fields_coverage": {
-    "species": 0.25,
-    "infectiousAgent": 0.26,
-    "healthCondition": 0.06,
-    "citation": 0.78,
+    "species": 0.23,
+    "infectiousAgent": 0.22,
+    "healthCondition": 0.07,
+    "citation": 0.76,
     "topicCategory": 0.0
   },
   "binary_required_score": 9,
@@ -55,6 +57,6 @@
   "binary_required_augmented": 1,
   "binary_recommended_augmented": 4,
   "percent_required_fields": 1.0,
-  "percent_recommended_fields": 0.62,
+  "percent_recommended_fields": 0.57,
   "conditionsOfAccess": "Open"
 }

@@ -1,16 +1,16 @@
 {
-  "avg_augmented_recommended_ratio": 0.0329,
+  "avg_augmented_recommended_ratio": 0.024,
   "avg_augmented_required_ratio": 0.0,
-  "avg_recommended_score_ratio": 0.1913,
-  "avg_required_ratio": 0.7729,
+  "avg_recommended_score_ratio": 0.2215,
+  "avg_required_ratio": 0.8832,
   "required_fields": {
     "name": 1.0,
-    "description": 0.9369,
-    "author": 0.9989,
+    "description": 0.9382,
+    "author": 1.0,
     "url": 1.0,
     "measurementTechnique": 1.0,
     "includedInDataCatalog": 1.0,
-    "distribution": 0.0,
+    "distribution": 1.0,
     "funding": 0.0,
     "date": 1.0
   },
@@ -20,9 +20,9 @@
     "datePublished": 1.0,
     "citedBy": 0.0,
     "doi": 0.0,
-    "infectiousAgent": 0.457,
-    "healthCondition": 0.1603,
-    "species": 0.5492,
+    "infectiousAgent": 0.4682,
+    "healthCondition": 0.1489,
+    "species": 0.5376,
     "variableMeasured": 0.0,
     "citation": 0.0,
     "conditionsOfAccess": 0.0,
@@ -32,13 +32,15 @@
     "sdPublisher": 0.0,
     "spatialCoverage": 0.0,
     "temporalCoverage": 0.0,
-    "topicCategory": 0.5118,
+    "topicCategory": 0.4713,
     "identifier": 0.0,
     "usageInfo": 0.0,
-    "interactionStatistic": 0.0
+    "interactionStatistic": 0.0,
+    "sample": 1.0,
+    "creditText": 0.0
   },
-  "sum_required_coverage": 6.94,
-  "sum_recommended_coverage": 4.68,
+  "sum_required_coverage": 7.94,
+  "sum_recommended_coverage": 5.63,
   "required_augmented_fields_coverage": {
     "funding": 0.0,
     "measurementTechnique": 0.0
@@ -46,15 +48,15 @@
   "recommended_augmented_fields_coverage": {
     "species": 0.0,
     "infectiousAgent": 0.0,
-    "healthCondition": 0.15,
+    "healthCondition": 0.12,
     "citation": 0.0,
-    "topicCategory": 0.51
+    "topicCategory": 0.47
   },
-  "binary_required_score": 7,
-  "binary_recommended_score": 7,
+  "binary_required_score": 8,
+  "binary_recommended_score": 8,
   "binary_required_augmented": 0,
   "binary_recommended_augmented": 2,
-  "percent_required_fields": 0.78,
-  "percent_recommended_fields": 0.33,
+  "percent_required_fields": 0.89,
+  "percent_recommended_fields": 0.35,
   "conditionsOfAccess": "Varied"
 }

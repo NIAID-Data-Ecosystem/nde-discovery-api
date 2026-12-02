@@ -1,17 +1,17 @@
 {
-  "avg_augmented_recommended_ratio": 0.078,
+  "avg_augmented_recommended_ratio": 0.064,
   "avg_augmented_required_ratio": 0.0003,
-  "avg_recommended_score_ratio": 0.1391,
-  "avg_required_ratio": 0.6724,
+  "avg_recommended_score_ratio": 0.1071,
+  "avg_required_ratio": 0.6569,
   "required_fields": {
     "name": 1.0,
     "description": 1.0,
     "author": 1.0,
     "url": 1.0,
-    "measurementTechnique": 1.0,
+    "measurementTechnique": 0.8595,
     "includedInDataCatalog": 1.0,
     "distribution": 0.0,
-    "funding": 0.0245,
+    "funding": 0.0238,
     "date": 0.0
   },
   "recommended_fields": {
@@ -20,11 +20,11 @@
     "datePublished": 0.0,
     "citedBy": 0.0,
     "doi": 0.0,
-    "infectiousAgent": 0.6324,
-    "healthCondition": 0.875,
-    "species": 0.5735,
+    "infectiousAgent": 0.5714,
+    "healthCondition": 0.45,
+    "species": 0.5238,
     "variableMeasured": 0.0,
-    "citation": 0.0245,
+    "citation": 0.0238,
     "conditionsOfAccess": 1.0,
     "isBasedOn": 0.0,
     "keywords": 0.0,
@@ -32,29 +32,31 @@
     "sdPublisher": 0.0,
     "spatialCoverage": 0.0,
     "temporalCoverage": 0.0,
-    "topicCategory": 0.3407,
+    "topicCategory": 0.331,
     "identifier": 1.0,
     "usageInfo": 0.0,
-    "interactionStatistic": 0.0
+    "interactionStatistic": 0.0,
+    "sample": 0.0,
+    "creditText": 0.0
   },
-  "sum_required_coverage": 6.02,
-  "sum_recommended_coverage": 4.45,
+  "sum_required_coverage": 5.88,
+  "sum_recommended_coverage": 3.9,
   "required_augmented_fields_coverage": {
     "funding": 0.0,
     "measurementTechnique": 0.0
   },
   "recommended_augmented_fields_coverage": {
-    "species": 0.57,
-    "infectiousAgent": 0.63,
+    "species": 0.52,
+    "infectiousAgent": 0.57,
     "healthCondition": 0.02,
     "citation": 0.02,
-    "topicCategory": 0.34
+    "topicCategory": 0.33
   },
   "binary_required_score": 7,
   "binary_recommended_score": 7,
   "binary_required_augmented": 0,
   "binary_recommended_augmented": 5,
   "percent_required_fields": 0.78,
-  "percent_recommended_fields": 0.33,
+  "percent_recommended_fields": 0.3,
   "conditionsOfAccess": "Restricted"
 }

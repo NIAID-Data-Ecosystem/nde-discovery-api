@@ -1,8 +1,8 @@
 {
-  "avg_augmented_recommended_ratio": 0.0245,
+  "avg_augmented_recommended_ratio": 0.0208,
   "avg_augmented_required_ratio": 0.0,
-  "avg_recommended_score_ratio": 0.3802,
-  "avg_required_ratio": 0.6794,
+  "avg_recommended_score_ratio": 0.3498,
+  "avg_required_ratio": 0.7896,
   "required_fields": {
     "name": 1.0,
     "description": 1.0,
@@ -10,8 +10,8 @@
     "url": 1.0,
     "measurementTechnique": 0.0,
     "includedInDataCatalog": 1.0,
-    "distribution": 0.0,
-    "funding": 0.0854,
+    "distribution": 0.9975,
+    "funding": 0.0902,
     "date": 1.0
   },
   "recommended_fields": {
@@ -19,10 +19,10 @@
     "dateModified": 1.0,
     "datePublished": 1.0,
     "citedBy": 0.0,
-    "doi": 0.9959,
-    "infectiousAgent": 0.0,
-    "healthCondition": 0.1908,
-    "species": 0.3014,
+    "doi": 0.9962,
+    "infectiousAgent": 0.1097,
+    "healthCondition": 0.1798,
+    "species": 0.2053,
     "variableMeasured": 0.0,
     "citation": 0.0,
     "conditionsOfAccess": 0.0,
@@ -35,26 +35,28 @@
     "topicCategory": 1.0,
     "identifier": 1.0,
     "usageInfo": 0.0,
-    "interactionStatistic": 0.0
+    "interactionStatistic": 0.0,
+    "sample": 0.0,
+    "creditText": 0.0
   },
-  "sum_required_coverage": 6.09,
+  "sum_required_coverage": 7.09,
   "sum_recommended_coverage": 8.49,
   "required_augmented_fields_coverage": {
     "funding": 0.0,
     "measurementTechnique": 0.0
   },
   "recommended_augmented_fields_coverage": {
-    "species": 0.3,
-    "infectiousAgent": 0.0,
-    "healthCondition": 0.19,
+    "species": 0.21,
+    "infectiousAgent": 0.11,
+    "healthCondition": 0.18,
     "citation": 0.0,
     "topicCategory": 0.0
   },
-  "binary_required_score": 7,
-  "binary_recommended_score": 10,
+  "binary_required_score": 8,
+  "binary_recommended_score": 11,
   "binary_required_augmented": 0,
-  "binary_recommended_augmented": 2,
-  "percent_required_fields": 0.78,
+  "binary_recommended_augmented": 3,
+  "percent_required_fields": 0.89,
   "percent_recommended_fields": 0.48,
   "conditionsOfAccess": "Unknown"
 }

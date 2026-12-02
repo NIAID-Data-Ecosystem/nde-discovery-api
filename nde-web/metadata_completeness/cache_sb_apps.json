@@ -1,12 +1,12 @@
 {
   "avg_augmented_recommended_ratio": 0.0,
   "avg_augmented_required_ratio": 0.0,
-  "avg_recommended_score_ratio": 0.4784,
-  "avg_required_ratio": 0.8079,
+  "avg_recommended_score_ratio": 0.4824,
+  "avg_required_ratio": 0.8084,
   "required_fields": {
     "name": 1.0,
-    "description": 0.998,
-    "author": 0.8637,
+    "description": 0.9972,
+    "author": 0.8678,
     "url": 1.0,
     "measurementTechnique": 0.0,
     "includedInDataCatalog": 1.0,
@@ -35,9 +35,11 @@
     "topicCategory": 0.0,
     "identifier": 0.0,
     "usageInfo": 0.0,
-    "interactionStatistic": 0.0
+    "interactionStatistic": 0.0,
+    "sample": 0.0,
+    "creditText": 0.0
   },
-  "sum_required_coverage": 5.86,
+  "sum_required_coverage": 5.87,
   "sum_recommended_coverage": 3.0,
   "required_augmented_fields_coverage": {
     "funding": 0.0,
@@ -55,6 +57,6 @@
   "binary_required_augmented": 0,
   "binary_recommended_augmented": 0,
   "percent_required_fields": 0.67,
-  "percent_recommended_fields": 0.14,
+  "percent_recommended_fields": 0.13,
   "conditionsOfAccess": "Unknown"
 }

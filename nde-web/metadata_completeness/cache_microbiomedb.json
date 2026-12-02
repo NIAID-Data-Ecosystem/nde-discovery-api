@@ -1,7 +1,7 @@
 {
-  "avg_augmented_recommended_ratio": 0.0956,
+  "avg_augmented_recommended_ratio": 0.1148,
   "avg_augmented_required_ratio": 0.0264,
-  "avg_recommended_score_ratio": 0.1048,
+  "avg_recommended_score_ratio": 0.0948,
   "avg_required_ratio": 0.7536,
   "required_fields": {
     "name": 1.0,
@@ -20,9 +20,9 @@
     "datePublished": 0.0,
     "citedBy": 0.0,
     "doi": 0.0,
-    "infectiousAgent": 0.04,
-    "healthCondition": 0.92,
-    "species": 0.04,
+    "infectiousAgent": 0.28,
+    "healthCondition": 0.76,
+    "species": 0.68,
     "variableMeasured": 0.0,
     "citation": 0.92,
     "conditionsOfAccess": 1.0,
@@ -35,18 +35,20 @@
     "topicCategory": 0.0,
     "identifier": 0.0,
     "usageInfo": 0.0,
-    "interactionStatistic": 0.0
+    "interactionStatistic": 0.0,
+    "sample": 0.0,
+    "creditText": 0.0
   },
   "sum_required_coverage": 6.76,
-  "sum_recommended_coverage": 4.04,
+  "sum_recommended_coverage": 4.76,
   "required_augmented_fields_coverage": {
     "funding": 0.24,
     "measurementTechnique": 0.0
   },
   "recommended_augmented_fields_coverage": {
-    "species": 0.04,
-    "infectiousAgent": 0.04,
-    "healthCondition": 0.92,
+    "species": 0.68,
+    "infectiousAgent": 0.28,
+    "healthCondition": 0.76,
     "citation": 0.92,
     "topicCategory": 0.0
   },
@@ -55,6 +57,6 @@
   "binary_required_augmented": 1,
   "binary_recommended_augmented": 4,
   "percent_required_fields": 0.78,
-  "percent_recommended_fields": 0.33,
+  "percent_recommended_fields": 0.3,
   "conditionsOfAccess": "Open"
 }
