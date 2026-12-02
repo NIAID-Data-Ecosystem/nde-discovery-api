@@ -53,22 +53,20 @@ def _repo_matcher_fields(options):
     """Return whether hits get REPO_MATCHER_FIELD, and whether ``@type`` was
     fetched only to decide that.
 
-    The field behaves like a stored one: full records carry it, and so does a
-    response whose ``fields`` name it. Only ResourceCatalog records get it, so
-    when ``fields`` names it without ``@type``, NDEQueryBuilder fetches
+    Only a request whose ``fields`` name the flag gets it, as the portal's
+    Repository Matcher's do. The flag is internal, so full records, which
+    record pages display, leave it out. Only ResourceCatalog records get it,
+    so when ``fields`` name it without ``@type``, NDEQueryBuilder fetches
     ``@type`` as well and NDEFormatter drops it again.
     """
     fields = options.get("_source")
-    if not isinstance(fields, list) or "all" in fields:
-        return True, False
-    if "-" + REPO_MATCHER_FIELD in fields:
+    if not isinstance(fields, list) or REPO_MATCHER_FIELD not in fields:
         return False, False
-    includes = [field for field in fields if not field.startswith("-")]
-    if not includes:
-        return True, False
-    if REPO_MATCHER_FIELD not in includes:
-        return False, False
-    type_requested = "@type" in includes or any("*" in field for field in includes)
+    type_requested = (
+        "@type" in fields
+        or "all" in fields
+        or any("*" in field for field in fields)
+    )
     return True, not type_requested
 
 

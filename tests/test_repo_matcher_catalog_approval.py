@@ -77,14 +77,12 @@ def search(monkeypatch):
 
 
 @pytest.mark.parametrize("fields", [None, ["all"]])
-def test_full_catalog_records_carry_the_approval(search, fields):
+def test_full_records_leave_the_approval_out(search, fields):
+    # Record pages display full records, and the flag is internal.
     hits, _ = search(fields)
 
-    assert hits[APPROVED]["_RepoMatcherApproved"] is True
-    # A catalog the sheet doesn't approve is unapproved, not left to the
-    # portal's creativeWorkStatus fallback.
-    assert hits[UNAPPROVED]["_RepoMatcherApproved"] is False
-    assert "_RepoMatcherApproved" not in hits[DATASET]
+    assert hits[APPROVED]["@type"] == "ResourceCatalog"
+    assert not any("_RepoMatcherApproved" in hit for hit in hits.values())
 
 
 def test_repository_matcher_fields_get_the_approval(search):
@@ -94,8 +92,18 @@ def test_repository_matcher_fields_get_the_approval(search):
     assert source["includes"] == ["@type", "name", "_RepoMatcherApproved"]
     assert hits[APPROVED]["@type"] == "ResourceCatalog"
     assert hits[APPROVED]["_RepoMatcherApproved"] is True
+    # A catalog the sheet doesn't approve is unapproved, not left to the
+    # portal's creativeWorkStatus fallback.
     assert hits[UNAPPROVED]["_RepoMatcherApproved"] is False
     assert "_RepoMatcherApproved" not in hits[DATASET]
+
+
+def test_all_fields_plus_the_flag_get_it(search):
+    hits, _ = search(["all", "_RepoMatcherApproved"])
+
+    assert hits[APPROVED]["@type"] == "ResourceCatalog"
+    assert hits[APPROVED]["_RepoMatcherApproved"] is True
+    assert hits[UNAPPROVED]["_RepoMatcherApproved"] is False
 
 
 def test_type_is_fetched_to_decide_the_approval_but_not_returned(search):

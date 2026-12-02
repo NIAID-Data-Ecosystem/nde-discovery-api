@@ -72,9 +72,10 @@ sync except a dry run, with or without `--source`, therefore also refreshes
 `repo_metadata/_repo_matcher_approved_catalogs.json`, which maps the DDE
 catalog ID in each approved row's `sameAs` link to the row's name. The query
 API sets `_RepoMatcherApproved` on ResourceCatalog records from that file:
-`true` for a listed ID and `false` for every other catalog. Full records carry
-it, and so do responses whose `fields` name it. Each API worker reads the file
-once, so restart the API after committing a new one.
+`true` for a listed ID and `false` for every other catalog. Only responses
+whose `fields` name it carry it, as the matcher's do. Full records leave it
+out, so record pages don't show it. Each API worker reads the file once, so
+restart the API after committing a new one.
 Source keys (`_id` and filenames), schedules, schema mappings, parent
 collections, and Mongo settings are also preserved. This change belongs
 to `staging`; production's `main` branch retains its SourceMetaCuration workflow.
