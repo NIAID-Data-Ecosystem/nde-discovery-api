@@ -1,0 +1,144 @@
+"""ResourceCatalog records carry ODSET's Repository Matcher approval.
+
+These build real queries with NDEQueryBuilder, run them through
+NDEESQueryBackend against a fake Elasticsearch client that applies `_source`
+filtering the way Elasticsearch does, and format the response with
+NDEFormatter.
+"""
+
+import asyncio
+import sys
+import types
+from pathlib import Path
+
+import pytest
+
+WEB_DIR = Path(__file__).resolve().parents[1] / "nde-web"
+sys.path.insert(0, str(WEB_DIR))
+
+import pipeline  # noqa: E402
+
+APPROVED = "dde_9142024b72770a67"
+UNAPPROVED = "dde_11bb8ccc46a23eb7"
+DATASET = "zenodo_123"
+DOCS = [
+    {"_id": APPROVED, "@type": "ResourceCatalog", "name": "TB Portals"},
+    {"_id": UNAPPROVED, "@type": "ResourceCatalog", "name": "ALEdb"},
+    {"_id": DATASET, "@type": "Dataset", "name": "A dataset"},
+]
+
+
+class _FakeES:
+    def __init__(self):
+        self.searches = []
+
+    async def search(self, index, **body):
+        self.searches.append(body)
+        source = body.get("_source") or {}
+        includes = source.get("includes") or []
+        excludes = source.get("excludes") or []
+        hits = []
+        for doc in DOCS:
+            fields = {
+                key: value for key, value in doc.items()
+                if key != "_id"
+                and (not includes or key in includes)
+                and key not in excludes
+            }
+            hits.append({
+                "_index": index, "_id": doc["_id"], "_score": 1.0,
+                "_source": fields,
+            })
+        return {"hits": {"total": len(hits), "max_score": 1.0, "hits": hits}}
+
+
+@pytest.fixture
+def search(monkeypatch):
+    # The deployed config.py is not in the repo, and nothing here reads it.
+    monkeypatch.setitem(sys.modules, "config", types.ModuleType("config"))
+    monkeypatch.setattr(
+        pipeline, "_repo_matcher_approved_catalog_ids",
+        lambda: frozenset({APPROVED}),
+    )
+
+    def run(fields=None):
+        options = {"size": 10}
+        if fields is not None:
+            options["_source"] = fields
+        query = pipeline.NDEQueryBuilder().build(
+            '@type:"ResourceCatalog"', **options)
+        es = _FakeES()
+        backend = pipeline.NDEESQueryBackend(es, indices={None: "nde"})
+        response = asyncio.run(backend.execute(query, **options))
+        hits = pipeline.NDEFormatter().transform(response, **options)["hits"]
+        return {hit["_id"]: hit for hit in hits}, es.searches[0]["_source"]
+
+    return run
+
+
+@pytest.mark.parametrize("fields", [None, ["all"]])
+def test_full_catalog_records_carry_the_approval(search, fields):
+    hits, _ = search(fields)
+
+    assert hits[APPROVED]["_RepoMatcherApproved"] is True
+    # A catalog the sheet doesn't approve is unapproved, not left to the
+    # portal's creativeWorkStatus fallback.
+    assert hits[UNAPPROVED]["_RepoMatcherApproved"] is False
+    assert "_RepoMatcherApproved" not in hits[DATASET]
+
+
+def test_repository_matcher_fields_get_the_approval(search):
+    # The portal's matcher asks for the flag alongside @type.
+    hits, source = search(["@type", "name", "_RepoMatcherApproved"])
+
+    assert source["includes"] == ["@type", "name", "_RepoMatcherApproved"]
+    assert hits[APPROVED]["@type"] == "ResourceCatalog"
+    assert hits[APPROVED]["_RepoMatcherApproved"] is True
+    assert hits[UNAPPROVED]["_RepoMatcherApproved"] is False
+    assert "_RepoMatcherApproved" not in hits[DATASET]
+
+
+def test_type_is_fetched_to_decide_the_approval_but_not_returned(search):
+    hits, source = search(["name", "_RepoMatcherApproved"])
+
+    assert source["includes"] == ["name", "_RepoMatcherApproved", "@type"]
+    assert hits[APPROVED]["_RepoMatcherApproved"] is True
+    assert hits[UNAPPROVED]["_RepoMatcherApproved"] is False
+    assert "_RepoMatcherApproved" not in hits[DATASET]
+    assert not any("@type" in hit for hit in hits.values())
+
+
+@pytest.mark.parametrize("fields", [
+    ["@type", "name"],
+    ["name"],
+    ["-_RepoMatcherApproved"],
+])
+def test_fields_without_the_approval_leave_it_out(search, fields):
+    hits, source = search(fields)
+
+    assert not any("_RepoMatcherApproved" in hit for hit in hits.values())
+    # The builder only adds @type when it needs it to decide the approval.
+    assert (source.get("includes") or []) == [
+        field for field in fields if not field.startswith("-")
+    ]
+
+
+def test_the_committed_catalog_list_is_read():
+    pipeline._repo_matcher_approved_catalog_ids.cache_clear()
+    try:
+        approved = pipeline._repo_matcher_approved_catalog_ids()
+    finally:
+        pipeline._repo_matcher_approved_catalog_ids.cache_clear()
+
+    assert approved
+    assert all(catalog_id.startswith("dde_") for catalog_id in approved)
+
+
+def test_an_unreadable_catalog_list_approves_no_catalog(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        pipeline, "REPO_MATCHER_CATALOGS_PATH", tmp_path / "missing.json")
+    pipeline._repo_matcher_approved_catalog_ids.cache_clear()
+    try:
+        assert pipeline._repo_matcher_approved_catalog_ids() == frozenset()
+    finally:
+        pipeline._repo_matcher_approved_catalog_ids.cache_clear()
