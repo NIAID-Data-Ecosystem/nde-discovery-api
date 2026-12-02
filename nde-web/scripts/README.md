@@ -115,8 +115,9 @@ except a dry run, with or without `--source`, therefore also refreshes
 catalog ID in each approved row's `sameAs` link to the row's name, again
 whatever the row's `_ProdApproved?` value. The query API sets
 `_RepoMatcherApproved` on ResourceCatalog records from that file: `true` for a
-listed ID and `false` for every other catalog. Full records carry it, and so
-do responses whose `fields` name it. Production serves only the catalogs in
+listed ID and `false` for every other catalog. Only responses whose `fields`
+name it carry it, as the matcher's do. Full records leave it out, so record
+pages don't show it. Production serves only the catalogs in
 `prod_resource_catalog_ids`, so the flag only matters for those. Each API
 worker reads the file once, so restart the API after committing a new one.
 
