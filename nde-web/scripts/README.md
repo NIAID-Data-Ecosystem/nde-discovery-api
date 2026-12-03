@@ -15,6 +15,23 @@ Use the web venv if it exists, then install script-only dependencies:
 ./nde-web/venv/bin/pip install -r nde-web/requirements_scripts.txt
 ```
 
+The scripts read the `resource_base` tab of the private
+[RepoMetaCuration](https://docs.google.com/spreadsheets/d/12TFTEWZHQECir2fnjUs8-Oc3qcV2VTlCgGq86Dz7wUc/edit#gid=349233573)
+sheet from `RepoMetaCuration - resource_base.tsv` at the root of this
+repository. This command downloads the current tab there through the Google
+Sheets API:
+
+```bash
+./nde-web/venv/bin/python nde-web/scripts/resource_base.py
+```
+
+The download signs in as a Google service account. Point
+`GOOGLE_APPLICATION_CREDENTIALS` at the account's JSON key, or pass
+`--google-credentials <key.json>`, and share the sheet with the account's
+email as Viewer. The file is the same as the sheet's own
+File > Download > Tab-separated values export, so a TSV downloaded by hand
+still works wherever the scripts take one.
+
 ## Bootstrap One Source
 
 The main new-source command is:
@@ -23,22 +40,10 @@ The main new-source command is:
 ./nde-web/venv/bin/python nde-web/scripts/bootstrap_source_metadata.py --source uniprot
 ```
 
-It prompts you to manually download the private `RepoMetaCuration -
-resource_base` tab as TSV from:
-
-```text
-https://docs.google.com/spreadsheets/d/12TFTEWZHQECir2fnjUs8-Oc3qcV2VTlCgGq86Dz7wUc/edit#gid=349233573
-```
-
-Select the `resource_base` tab, download it as tab-separated values
-(`.tsv`, current sheet), then move/rename the file to the root of this
-repository as:
-
-```text
-RepoMetaCuration - resource_base.tsv
-```
-
-After the TSV is in place, press Enter in the script prompt. It then runs:
+It first downloads the current `resource_base` tab as described under Setup.
+If the download fails, it stops rather than use an older TSV; to use a TSV you
+downloaded by hand instead, save it as `RepoMetaCuration - resource_base.tsv`
+and add `--skip-download`. It then runs:
 
 ```bash
 ./nde-web/venv/bin/python nde-web/scripts/sync_repo_metadata.py --source <source>
@@ -49,7 +54,7 @@ After the TSV is in place, press Enter in the script prompt. It then runs:
 ./nde-web/venv/bin/python nde-web/scripts/validate_repo_metadata.py --source <source>
 ```
 
-For non-interactive defaults after the TSV is already at the repository root:
+For non-interactive defaults:
 
 ```bash
 ./nde-web/venv/bin/python nde-web/scripts/bootstrap_source_metadata.py --source uniprot -y
@@ -80,10 +85,11 @@ in the generated source metadata before committing.
 
 ## Refresh Production Approvals
 
-After downloading the current `RepoMetaCuration - resource_base.tsv`, update
-the approved source metadata and production exclusions together:
+Download the current `resource_base` tab, then update the approved source
+metadata and production exclusions together:
 
 ```bash
+./nde-web/venv/bin/python nde-web/scripts/resource_base.py
 ./nde-web/venv/bin/python nde-web/scripts/sync_repo_metadata.py \
   --resource-base-tsv 'RepoMetaCuration - resource_base.tsv'
 ./nde-web/venv/bin/python nde-web/scripts/sync_prod_approvals.py \

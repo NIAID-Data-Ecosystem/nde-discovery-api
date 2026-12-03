@@ -1,0 +1,3 @@
+pymongo>=4.17.0
+google-auth     # downloads the RepoMetaCuration resource_base tab (resource_base.py)
+requests        # transport for google-auth
