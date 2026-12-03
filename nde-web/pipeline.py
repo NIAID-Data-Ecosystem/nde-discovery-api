@@ -90,7 +90,7 @@ logger = logging.getLogger(__name__)
 # RepoMetaCuration rows link through sameAs (written by
 # scripts/sync_repo_metadata.py). The leading underscore marks an internal
 # field, not a schema.org property.
-REPO_MATCHER_FIELD = "_RepoMatcherApproved"
+REPO_MATCHER_FIELD = "_repoMatcherApproved"
 REPO_MATCHER_CATALOGS_PATH = (
     Path(__file__).resolve().parent
     / "repo_metadata"
@@ -112,36 +112,47 @@ def _repo_matcher_approved_catalog_ids():
         return frozenset()
 
 
+# The production portal reads the flag's earlier name until its next
+# release. Drop LEGACY_REPO_MATCHER_FIELD, here and in
+# handlers.NDESourceHandler.extras, once it reads _repoMatcherApproved.
+LEGACY_REPO_MATCHER_FIELD = "_RepoMatcherApproved"
+REPO_MATCHER_FIELDS = (REPO_MATCHER_FIELD, LEGACY_REPO_MATCHER_FIELD)
+
+
 def _repo_matcher_fields(options):
-    """Return whether hits get REPO_MATCHER_FIELD, and whether ``@type`` was
-    fetched only to decide that.
+    """Return the flag names that hits get, and whether ``@type`` was fetched
+    only to decide them.
 
     Only a request whose ``fields`` name the flag gets it, as the portal's
-    Repository Matcher's do. The flag is internal, so full records, which
-    record pages display, leave it out. Only ResourceCatalog records get it,
-    so when ``fields`` name it without ``@type``, NDEQueryBuilder fetches
-    ``@type`` as well and NDEFormatter drops it again.
+    Repository Matcher's do, under each name it asks for. The flag is
+    internal, so full records, which record pages display, leave it out.
+    Only ResourceCatalog records get it, so when ``fields`` name it without
+    ``@type``, NDEQueryBuilder fetches ``@type`` as well and NDEFormatter
+    drops it again.
     """
     fields = options.get("_source")
-    if not isinstance(fields, list) or REPO_MATCHER_FIELD not in fields:
-        return False, False
+    if not isinstance(fields, list):
+        return (), False
+    names = tuple(name for name in REPO_MATCHER_FIELDS if name in fields)
+    if not names:
+        return (), False
     type_requested = (
         "@type" in fields
         or "all" in fields
         or any("*" in field for field in fields)
     )
-    return True, not type_requested
+    return names, not type_requested
 
 
 def _set_repo_matcher_approval(doc, options):
-    wanted, type_fetched = _repo_matcher_fields(options)
-    if not wanted:
+    names, type_fetched = _repo_matcher_fields(options)
+    if not names:
         return
     types = doc.pop("@type", None) if type_fetched else doc.get("@type")
     if "ResourceCatalog" in (types if isinstance(types, list) else [types]):
-        doc[REPO_MATCHER_FIELD] = (
-            doc.get("_id") in _repo_matcher_approved_catalog_ids()
-        )
+        approved = doc.get("_id") in _repo_matcher_approved_catalog_ids()
+        for name in names:
+            doc[name] = approved
 
 
 def transform_lineage_response(response):
@@ -913,7 +924,7 @@ class NDEQueryBuilder(ESQueryBuilder):
 
         search = super().apply_extras(search, options)
 
-        # NDEFormatter needs @type to tell which hits get _RepoMatcherApproved.
+        # NDEFormatter needs @type to tell which hits get _repoMatcherApproved.
         if _repo_matcher_fields(options)[1]:
             source = search.to_dict().get("_source")
             if isinstance(source, dict) and source.get("includes"):

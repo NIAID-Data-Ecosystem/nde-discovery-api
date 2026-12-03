@@ -27,7 +27,7 @@
   "hasAPI": true,
   "hasDownload": "Record-level",
   "dateCreated": "2014-04-14",
-  "_RepoMatcherApproved": false,
+  "_repoMatcherApproved": false,
   "schedule": "Weekly",
   "schema": {
     "targetActivities.targetSpecies.value": "infectiousAgent.name, name, description, url, _id",

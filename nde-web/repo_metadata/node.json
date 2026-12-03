@@ -23,7 +23,7 @@
   "hasAPI": true,
   "hasDownload": "Partial content",
   "creativeWorkStatus": "Accepting Data",
-  "_RepoMatcherApproved": false,
+  "_repoMatcherApproved": false,
   "schedule": "Weekly",
   "schema": {
     "projectNo": "identifier",

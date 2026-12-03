@@ -102,24 +102,28 @@ approved DDE catalog card may be visible while its crawler source entry is
 hidden, as with BV-BRC. `_ResCatProdApproved? = NONE` marks a source without
 its own DDE ResourceCatalog record and is treated as unapproved.
 
-`_RepoMatcherApproved` is ODSET's approval for the portal's Repository
+`_repoMatcherApproved` is ODSET's approval for the portal's Repository
 Matcher. The leading underscore marks it as an internal field, not a
-schema.org property. Unlike the descriptive fields, it follows the sheet for
-every matched row, whatever its `_ProdApproved?` value. It is `true` only
-when the cell is TRUE, and `false` when the cell is FALSE, blank, or anything
-else. It is returned in `sourceInfo` under `/v1/metadata`.
+schema.org property. Unlike the descriptive fields, it follows the sheet's
+`_RepoMatcherApproved` column for every matched row, whatever its
+`_ProdApproved?` value. It is `true` only when the cell is TRUE, and `false`
+when the cell is FALSE, blank, or anything else. It is returned in
+`sourceInfo` under `/v1/metadata`.
 Some repositories, such as TB Portals, are not harvested sources, so the
 matcher lists them only through their DDE ResourceCatalog records. Every sync
 except a dry run, with or without `--source`, therefore also refreshes
 `repo_metadata/_repo_matcher_approved_catalogs.json`, which maps the DDE
 catalog ID in each approved row's `sameAs` link to the row's name, again
 whatever the row's `_ProdApproved?` value. The query API sets
-`_RepoMatcherApproved` on ResourceCatalog records from that file: `true` for a
+`_repoMatcherApproved` on ResourceCatalog records from that file: `true` for a
 listed ID and `false` for every other catalog. Only responses whose `fields`
 name it carry it, as the matcher's do. Full records leave it out, so record
 pages don't show it. Production serves only the catalogs in
 `prod_resource_catalog_ids`, so the flag only matters for those. Each API
 worker reads the file once, so restart the API after committing a new one.
+Until the production portal reads `_repoMatcherApproved`, the API also returns
+the flag under its earlier name, `_RepoMatcherApproved`: in `sourceInfo`, and on
+catalogs whose `fields` ask for that name.
 
 Approved rows set the source `identifier` to the last pipe-separated value of
 the sheet's `identifier` column (`https://www.iedb.org/ | iedb` becomes

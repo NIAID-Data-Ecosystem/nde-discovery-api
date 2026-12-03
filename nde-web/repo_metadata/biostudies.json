@@ -9,7 +9,7 @@
     "Generalist"
   ],
   "conditionsOfAccess": "Unknown",
-  "_RepoMatcherApproved": false,
+  "_repoMatcherApproved": false,
   "schedule": "Manual",
   "schema": {
     "attachto": "url",

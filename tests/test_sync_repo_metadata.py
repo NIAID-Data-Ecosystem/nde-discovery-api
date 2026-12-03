@@ -98,7 +98,7 @@ def test_sync_refreshes_descriptive_fields_and_preserves_ingestion_settings(
     assert updated["hasAPI"] is False
     assert updated["isAccessibleForFree"] is False
     assert updated["collectionType"] == ["Portal", "Data Repository"]
-    assert updated["_RepoMatcherApproved"] is True
+    assert updated["_repoMatcherApproved"] is True
     for field in (
         "_id", "license", "schedule", "schema", "parentCollection",
         "_mongoCollection", "_mongoFilter",
@@ -183,7 +183,7 @@ def test_prod_approval_preserves_unapproved_sources_and_catalog_links(
     built = sync_module.build(tsv)
     # Only ODSET's matcher approval updates without _ProdApproved?.
     assert built["unapproved"] == {
-        **originals["unapproved"], "_RepoMatcherApproved": False,
+        **originals["unapproved"], "_repoMatcherApproved": False,
     }
     assert built["approved"]["name"] == "Old approved name"
     assert built["approved"]["identifier"] == "approved"
@@ -204,7 +204,7 @@ def test_repo_matcher_approval_follows_sheet_whatever_prod_approval(
 ):
     original = {
         "_id": "example", "name": "Example", "url": "https://example.org",
-        "schema": {}, "_RepoMatcherApproved": not approved,
+        "schema": {}, "_repoMatcherApproved": not approved,
     }
     (metadata_checkout / "example.json").write_text(json.dumps(original))
     tsv = tmp_path / "curation.tsv"
@@ -215,7 +215,7 @@ def test_repo_matcher_approval_follows_sheet_whatever_prod_approval(
 
     built = sync_module.build(tsv)["example"]
 
-    assert built["_RepoMatcherApproved"] is approved
+    assert built["_repoMatcherApproved"] is approved
 
 
 def test_repo_matcher_catalogs_list_approved_dde_links():

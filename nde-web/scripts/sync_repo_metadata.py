@@ -21,7 +21,7 @@ last pipe in the sheet's ``identifier`` column, or an empty string when that
 cell has no pipe. ``name`` is preserved because the portal uses it as the
 exact ``includedInDataCatalog.name`` search filter; only
 ``sync_prod_approvals.py --activate-source-names`` changes it.
-``_RepoMatcherApproved`` (internal, not schema.org) follows the sheet for every
+``_repoMatcherApproved`` (internal, not schema.org) follows the sheet for every
 matched row, approved or not: it is true only when the sheet's
 ``_RepoMatcherApproved`` cell is TRUE, and the portal's Repository Matcher lists
 only those sources.
@@ -33,7 +33,7 @@ DDE ResourceCatalog IDs that approved rows link through ``sameAs``, whatever
 the rows' ``_ProdApproved?`` values. Some
 approved repositories are not harvested sources, so the portal lists them
 only as catalog records. The query API (``pipeline.NDEFormatter``) sets
-``_RepoMatcherApproved`` on ResourceCatalog records from this file: true for
+``_repoMatcherApproved`` on ResourceCatalog records from this file: true for
 a listed ID, false for every other catalog.
 
 Usage:
@@ -105,7 +105,7 @@ FIELD_ORDER = [
     "dateCreated",
     "dateModified",
     "datePublished",
-    "_RepoMatcherApproved",
+    "_repoMatcherApproved",
     "parentCollection",
     "schedule",
     "_mongoCollection",
@@ -354,7 +354,7 @@ def dde_catalog_id(same_as: str) -> str | None:
 def repo_matcher_catalogs(rows: list[dict[str, str]]) -> dict[str, str]:
     """Map the DDE ResourceCatalog IDs of approved rows to the rows' names.
 
-    Uses the same rule as ``_RepoMatcherApproved``: only a TRUE cell
+    Uses the same rule as ``_repoMatcherApproved``: only a TRUE cell
     approves. The names are only there to make the file easy to review.
     """
     approvals: dict[str, bool] = {}
@@ -504,7 +504,7 @@ def build(
             continue
         # ODSET's matcher approval doesn't wait for _ProdApproved?, so a
         # withdrawn approval takes effect even while curation is on hold.
-        data["_RepoMatcherApproved"] = repo_matcher_approved(tsv_row)
+        data["_repoMatcherApproved"] = repo_matcher_approved(tsv_row)
         if tsv_row.get("_ProdApproved?") != "TRUE":
             continue
         priority_row = priority_by_key.get(key)

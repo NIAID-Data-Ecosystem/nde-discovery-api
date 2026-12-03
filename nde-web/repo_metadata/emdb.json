@@ -27,7 +27,7 @@
   "creativeWorkStatus": "Accepting Data",
   "dateModified": "2024-05-08",
   "datePublished": "2013-04-02",
-  "_RepoMatcherApproved": true,
+  "_repoMatcherApproved": true,
   "schedule": "Weekly",
   "schema": {
     "natural_source_ncbi_code": "species.identifier",

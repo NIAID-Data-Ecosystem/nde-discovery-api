@@ -67,12 +67,12 @@ def test_metadata_response_uses_build_sources(monkeypatch):
 def test_metadata_keeps_repo_matcher_approval_but_not_mongo_settings(
     monkeypatch,
 ):
-    # The portal's Repository Matcher reads _RepoMatcherApproved from
+    # The portal's Repository Matcher reads _repoMatcherApproved from
     # sourceInfo, so only the Mongo ingestion settings stay private.
     monkeypatch.setattr(handlers, "_load_source_info", lambda: {
         "zenodo": _source_info(
             "Zenodo",
-            _RepoMatcherApproved=True,
+            _repoMatcherApproved=True,
             _mongoCollection="zenodo",
             _mongoFilter={"source": "zenodo"},
         ),
@@ -87,6 +87,8 @@ def test_metadata_keeps_repo_matcher_approval_but_not_mongo_settings(
         "sourceInfo"
     ]
 
+    assert source_info["_repoMatcherApproved"] is True
+    # The production portal reads the earlier name until its next release.
     assert source_info["_RepoMatcherApproved"] is True
     assert "_mongoCollection" not in source_info
     assert "_mongoFilter" not in source_info

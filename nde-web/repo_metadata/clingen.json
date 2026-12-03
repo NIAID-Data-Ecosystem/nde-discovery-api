@@ -27,7 +27,7 @@
   "creativeWorkStatus": "Accepting Data",
   "dateCreated": "2013-09-04",
   "dateModified": "2024-04-07",
-  "_RepoMatcherApproved": false,
+  "_repoMatcherApproved": false,
   "schedule": "Weekly",
   "schema": {
     "DISEASE ID (MONDO)": "healthCondition.identifier",

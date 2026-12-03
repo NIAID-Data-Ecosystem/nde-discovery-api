@@ -1293,6 +1293,13 @@ class NDESourceHandler(MetadataSourceHandler):
                 for field, value in data.items()
                 if field not in _INTERNAL_SOURCE_INFO_FIELDS
             }
+            # The production portal reads the flag's earlier name until its
+            # next release. Drop this copy, and pipeline's
+            # LEGACY_REPO_MATCHER_FIELD, once it reads _repoMatcherApproved.
+            if "_repoMatcherApproved" in public_data:
+                public_data["_RepoMatcherApproved"] = public_data[
+                    "_repoMatcherApproved"
+                ]
             if source in _meta["src"]:
                 _meta["src"][source]["sourceInfo"] = public_data
                 _meta["src"][source]["sourceInfo"]["metadata_completeness"] = (

@@ -19,7 +19,7 @@
   "conditionsOfAccess": "Varied",
   "isAccessibleForFree": true,
   "hasAPI": true,
-  "_RepoMatcherApproved": false,
+  "_repoMatcherApproved": false,
   "schedule": "Quarterly",
   "schema": {
     "_id": "identifer",
