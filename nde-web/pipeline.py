@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 # RepoMetaCuration rows link through sameAs (written by
 # scripts/sync_repo_metadata.py). The leading underscore marks an internal
 # field, not a schema.org property.
-REPO_MATCHER_FIELD = "_RepoMatcherApproved"
+REPO_MATCHER_FIELD = "_repoMatcherApproved"
 REPO_MATCHER_CATALOGS_PATH = (
     Path(__file__).resolve().parent
     / "repo_metadata"
@@ -884,7 +884,7 @@ class NDEQueryBuilder(ESQueryBuilder):
 
         search = super().apply_extras(search, options)
 
-        # NDEFormatter needs @type to tell which hits get _RepoMatcherApproved.
+        # NDEFormatter needs @type to tell which hits get _repoMatcherApproved.
         if _repo_matcher_fields(options)[1]:
             source = search.to_dict().get("_source")
             if isinstance(source, dict) and source.get("includes"):

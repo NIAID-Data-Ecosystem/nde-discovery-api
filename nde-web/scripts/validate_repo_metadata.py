@@ -80,10 +80,10 @@ def validate_curated(path: Path, errors: list[str], warnings: list[str]) -> None
         errors.append(f"{label}: identifier must be a string")
     if "schema" in data and not isinstance(data["schema"], dict):
         errors.append(f"{label}: schema must be an object")
-    if "_RepoMatcherApproved" in data and not isinstance(
-        data["_RepoMatcherApproved"], bool
+    if "_repoMatcherApproved" in data and not isinstance(
+        data["_repoMatcherApproved"], bool
     ):
-        errors.append(f"{label}: _RepoMatcherApproved must be a boolean")
+        errors.append(f"{label}: _repoMatcherApproved must be a boolean")
     for field in ("genre", "collectionType"):
         if field in data and (not isinstance(data[field], list) or not all(
             isinstance(item, str) and item for item in data[field]

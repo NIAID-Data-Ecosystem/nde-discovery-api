@@ -17,7 +17,7 @@
   "conditionsOfAccess": "Varied",
   "hasAPI": true,
   "creativeWorkStatus": "Accepting Data",
-  "_RepoMatcherApproved": true,
+  "_repoMatcherApproved": true,
   "schedule": "Weekly",
   "schema": {
     "study_abstract": "description",

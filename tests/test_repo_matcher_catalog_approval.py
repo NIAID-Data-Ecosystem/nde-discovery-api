@@ -82,49 +82,49 @@ def test_full_records_leave_the_approval_out(search, fields):
     hits, _ = search(fields)
 
     assert hits[APPROVED]["@type"] == "ResourceCatalog"
-    assert not any("_RepoMatcherApproved" in hit for hit in hits.values())
+    assert not any("_repoMatcherApproved" in hit for hit in hits.values())
 
 
 def test_repository_matcher_fields_get_the_approval(search):
     # The portal's matcher asks for the flag alongside @type.
-    hits, source = search(["@type", "name", "_RepoMatcherApproved"])
+    hits, source = search(["@type", "name", "_repoMatcherApproved"])
 
-    assert source["includes"] == ["@type", "name", "_RepoMatcherApproved"]
+    assert source["includes"] == ["@type", "name", "_repoMatcherApproved"]
     assert hits[APPROVED]["@type"] == "ResourceCatalog"
-    assert hits[APPROVED]["_RepoMatcherApproved"] is True
+    assert hits[APPROVED]["_repoMatcherApproved"] is True
     # A catalog the sheet doesn't approve is unapproved, not left to the
     # portal's creativeWorkStatus fallback.
-    assert hits[UNAPPROVED]["_RepoMatcherApproved"] is False
-    assert "_RepoMatcherApproved" not in hits[DATASET]
+    assert hits[UNAPPROVED]["_repoMatcherApproved"] is False
+    assert "_repoMatcherApproved" not in hits[DATASET]
 
 
 def test_all_fields_plus_the_flag_get_it(search):
-    hits, _ = search(["all", "_RepoMatcherApproved"])
+    hits, _ = search(["all", "_repoMatcherApproved"])
 
     assert hits[APPROVED]["@type"] == "ResourceCatalog"
-    assert hits[APPROVED]["_RepoMatcherApproved"] is True
-    assert hits[UNAPPROVED]["_RepoMatcherApproved"] is False
+    assert hits[APPROVED]["_repoMatcherApproved"] is True
+    assert hits[UNAPPROVED]["_repoMatcherApproved"] is False
 
 
 def test_type_is_fetched_to_decide_the_approval_but_not_returned(search):
-    hits, source = search(["name", "_RepoMatcherApproved"])
+    hits, source = search(["name", "_repoMatcherApproved"])
 
-    assert source["includes"] == ["name", "_RepoMatcherApproved", "@type"]
-    assert hits[APPROVED]["_RepoMatcherApproved"] is True
-    assert hits[UNAPPROVED]["_RepoMatcherApproved"] is False
-    assert "_RepoMatcherApproved" not in hits[DATASET]
+    assert source["includes"] == ["name", "_repoMatcherApproved", "@type"]
+    assert hits[APPROVED]["_repoMatcherApproved"] is True
+    assert hits[UNAPPROVED]["_repoMatcherApproved"] is False
+    assert "_repoMatcherApproved" not in hits[DATASET]
     assert not any("@type" in hit for hit in hits.values())
 
 
 @pytest.mark.parametrize("fields", [
     ["@type", "name"],
     ["name"],
-    ["-_RepoMatcherApproved"],
+    ["-_repoMatcherApproved"],
 ])
 def test_fields_without_the_approval_leave_it_out(search, fields):
     hits, source = search(fields)
 
-    assert not any("_RepoMatcherApproved" in hit for hit in hits.values())
+    assert not any("_repoMatcherApproved" in hit for hit in hits.values())
     # The builder only adds @type when it needs it to decide the approval.
     assert (source.get("includes") or []) == [
         field for field in fields if not field.startswith("-")

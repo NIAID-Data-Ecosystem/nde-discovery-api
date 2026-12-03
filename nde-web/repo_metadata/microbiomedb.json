@@ -15,7 +15,7 @@
   "conditionsOfAccess": "Open",
   "hasAPI": true,
   "creativeWorkStatus": "Accepting Data",
-  "_RepoMatcherApproved": false,
+  "_repoMatcherApproved": false,
   "schedule": "Weekly",
   "schema": {
     "displayName": "name",

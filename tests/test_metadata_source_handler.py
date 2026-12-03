@@ -46,12 +46,12 @@ def test_metadata_hides_veupath_collections_after_children_borrow_version(
 def test_metadata_keeps_repo_matcher_approval_but_not_mongo_settings(
     monkeypatch,
 ):
-    # The portal's Repository Matcher reads _RepoMatcherApproved from
+    # The portal's Repository Matcher reads _repoMatcherApproved from
     # sourceInfo, so only the Mongo ingestion settings stay private.
     monkeypatch.setattr(handlers, "_load_source_info", lambda: {
         "zenodo": {
             "_id": "zenodo",
-            "_RepoMatcherApproved": True,
+            "_repoMatcherApproved": True,
             "_mongoCollection": "zenodo",
             "_mongoFilter": {"source": "zenodo"},
         },
@@ -64,6 +64,6 @@ def test_metadata_keeps_repo_matcher_approval_but_not_mongo_settings(
 
     assert src["zenodo"]["sourceInfo"] == {
         "_id": "zenodo",
-        "_RepoMatcherApproved": True,
+        "_repoMatcherApproved": True,
         "metadata_completeness": None,
     }

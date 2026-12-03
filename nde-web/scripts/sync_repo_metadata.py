@@ -16,7 +16,7 @@ merging, in order of increasing precedence:
 RepoMetaCuration is authoritative for descriptive metadata on staging.
 ``identifier`` is the source key after the last pipe in the sheet's
 ``identifier`` column, or an empty string when that cell has no pipe.
-``_RepoMatcherApproved`` (internal, not schema.org) is true only when the
+``_repoMatcherApproved`` (internal, not schema.org) is true only when the
 sheet's ``_RepoMatcherApproved`` cell is TRUE; the portal's Repository
 Matcher lists only those sources. Other blank cells and unmatched sources
 preserve existing values. Source keys, schema mappings, schedules, and other
@@ -28,7 +28,7 @@ refreshes ``_repo_matcher_approved_catalogs.json`` in the same directory: the
 DDE ResourceCatalog IDs that approved rows link through ``sameAs``. Some
 approved repositories are not harvested sources, so the portal lists them
 only as catalog records. The query API (``pipeline.NDEFormatter``) sets
-``_RepoMatcherApproved`` on ResourceCatalog records from this file: true for
+``_repoMatcherApproved`` on ResourceCatalog records from this file: true for
 a listed ID, false for every other catalog.
 
 Usage:
@@ -100,7 +100,7 @@ FIELD_ORDER = [
     "dateCreated",
     "dateModified",
     "datePublished",
-    "_RepoMatcherApproved",
+    "_repoMatcherApproved",
     "parentCollection",
     "schedule",
     "_mongoCollection",
@@ -199,7 +199,7 @@ RESOURCE_BASE_COLUMNS: dict[str, tuple[str, Any]] = {
     "creativeWorkStatus": ("creativeWorkStatus", None),
     # ODSET's approval for the portal's Repository Matcher. The leading
     # underscore marks an internal field, not a schema.org property.
-    "_RepoMatcherApproved": ("_RepoMatcherApproved", _coerce_bool),
+    "_RepoMatcherApproved": ("_repoMatcherApproved", _coerce_bool),
 }
 
 
@@ -302,7 +302,7 @@ def resource_base_record(row: dict[str, str]) -> dict[str, Any]:
     """Extract the source identifier and supported, nonblank descriptive fields."""
     # Unlike other fields, an identifier cell without a key clears the old
     # value, and the matcher approval is false unless the cell says TRUE.
-    record: dict[str, Any] = {"identifier": "", "_RepoMatcherApproved": False}
+    record: dict[str, Any] = {"identifier": "", "_repoMatcherApproved": False}
     for col, (field, coercer) in RESOURCE_BASE_COLUMNS.items():
         raw = (row.get(col) or "").strip()
         if not raw:
@@ -328,7 +328,7 @@ def dde_catalog_id(same_as: str) -> str | None:
 def repo_matcher_catalogs(rows: list[dict[str, str]]) -> dict[str, str]:
     """Map the DDE ResourceCatalog IDs of approved rows to the rows' names.
 
-    Uses the same rule as ``_RepoMatcherApproved``: only a TRUE cell
+    Uses the same rule as ``_repoMatcherApproved``: only a TRUE cell
     approves. The names are only there to make the file easy to review.
     """
     approvals: dict[str, bool] = {}

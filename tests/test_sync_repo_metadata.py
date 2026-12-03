@@ -93,7 +93,7 @@ def test_sync_refreshes_descriptive_fields_and_preserves_ingestion_settings(
     assert updated["hasAPI"] is False
     assert updated["isAccessibleForFree"] is False
     assert updated["collectionType"] == ["Portal", "Data Repository"]
-    assert updated["_RepoMatcherApproved"] is True
+    assert updated["_repoMatcherApproved"] is True
     for field in (
         "_id", "license", "schedule", "schema", "parentCollection",
         "_mongoCollection", "_mongoFilter",
@@ -118,7 +118,7 @@ def test_resource_base_record_uses_last_pipe_value_as_identifier(cell, identifie
     assert record == {
         "name": "Updated name",
         "identifier": identifier,
-        "_RepoMatcherApproved": False,
+        "_repoMatcherApproved": False,
     }
 
 
@@ -132,7 +132,7 @@ def test_resource_base_record_uses_last_pipe_value_as_identifier(cell, identifie
 def test_resource_base_record_sets_repo_matcher_approval(cell, approved):
     record = sync_module.resource_base_record({"_RepoMatcherApproved": cell})
 
-    assert record["_RepoMatcherApproved"] is approved
+    assert record["_repoMatcherApproved"] is approved
 
 
 def test_repo_matcher_catalogs_list_approved_dde_links():

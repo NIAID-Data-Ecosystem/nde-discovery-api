@@ -20,7 +20,7 @@
   "conditionsOfAccess": "Open",
   "isAccessibleForFree": true,
   "hasAPI": true,
-  "_RepoMatcherApproved": false,
+  "_repoMatcherApproved": false,
   "schedule": "Weekly",
   "schema": {
     "centerdatasetid": "url",

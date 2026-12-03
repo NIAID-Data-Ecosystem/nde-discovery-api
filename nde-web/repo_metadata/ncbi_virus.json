@@ -23,7 +23,7 @@
   "hasAPI": false,
   "hasDownload": "All content",
   "creativeWorkStatus": "Accepting Data",
-  "_RepoMatcherApproved": true,
+  "_repoMatcherApproved": true,
   "schedule": "Manual",
   "schema": {
     "accession": "exampleOfWork.identifier, exampleOfWork.url, hasPart.identifier, hasPart.url",

@@ -23,7 +23,7 @@
   "isAccessibleForFree": true,
   "hasAPI": false,
   "creativeWorkStatus": "Accepting Data",
-  "_RepoMatcherApproved": true,
+  "_repoMatcherApproved": true,
   "schedule": "Weekly",
   "schema": {
     "title": "name",

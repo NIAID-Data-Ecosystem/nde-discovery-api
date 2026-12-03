@@ -25,7 +25,7 @@
   "hasDownload": "All content",
   "creativeWorkStatus": "Accepting Data",
   "dateCreated": "2002-01-01",
-  "_RepoMatcherApproved": false,
+  "_repoMatcherApproved": false,
   "schedule": "Manual",
   "schema": {
     "attachto": "url",
