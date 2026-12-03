@@ -3,7 +3,8 @@
 
 For one source, this helper can:
 
-1. prompt for the private RepoMetaCuration resource_base Google Sheet TSV
+1. download the private RepoMetaCuration resource_base tab as TSV through the
+   Google Sheets API (see ``resource_base.py``)
 2. create a minimal ``nde-web/repo_metadata/<source>.json`` stub if needed
 3. run ``sync_repo_metadata.py --source <source>``
 4. run ``compute_heuristics.py --source <source>``
@@ -24,12 +25,15 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
 from resource_base import (
     RESOURCE_BASE_SHEET_URL,
     RESOURCE_BASE_TSV,
+    ResourceBaseDownloadError,
+    download_resource_base_tsv,
     load_resource_base_rows,
     row_source_candidates,
     source_identifier,
@@ -56,14 +60,6 @@ def prompt(message: str, default: str | None = None) -> str:
     return value or default or ""
 
 
-def confirm(message: str, default: bool = True) -> bool:
-    suffix = " [Y/n]" if default else " [y/N]"
-    value = input(f"{message}{suffix}: ").strip().lower()
-    if not value:
-        return default
-    return value in {"y", "yes"}
-
-
 def python_for_subprocess() -> str:
     venv_python = REPO_ROOT / "nde-web" / "venv" / "bin" / "python"
     if venv_python.exists():
@@ -78,36 +74,15 @@ def display_path(path: Path) -> str:
         return str(path)
 
 
-def resource_base_download_instructions(path: Path) -> str:
+def manual_download_instructions(path: Path) -> str:
     return "\n".join(
         [
-            "The RepoMetaCuration resource_base sheet is private, so this "
-            "script cannot download it automatically.",
-            f"Open the sheet: {RESOURCE_BASE_SHEET_URL}",
-            "Select the resource_base tab, then choose File > Download > "
-            "Tab-separated values (.tsv, current sheet).",
-            f"Move/rename the downloaded file to: {display_path(path)}",
+            "To use a TSV downloaded by hand instead:",
+            f"open {RESOURCE_BASE_SHEET_URL}, select the resource_base tab, choose",
+            "File > Download > Tab-separated values (.tsv, current sheet),",
+            f"save it as {display_path(path)}, and rerun with --skip-download.",
         ]
     )
-
-
-def prompt_for_resource_base_tsv(
-    path: Path,
-    dry_run: bool,
-    wait_for_replacement: bool = False,
-) -> None:
-    print(resource_base_download_instructions(path))
-    if dry_run:
-        print(f"Would wait for {display_path(path)} to exist.")
-        return
-
-    if wait_for_replacement and path.exists():
-        input("Press Enter after replacing the TSV, or Ctrl-C to stop.")
-
-    while not path.exists():
-        input("Press Enter after moving the TSV into place, or Ctrl-C to stop.")
-        if not path.exists():
-            print(f"Still missing {display_path(path)}.")
 
 
 def find_source_row(rows: list[dict[str, str]], source_key: str) -> dict[str, str] | None:
@@ -240,36 +215,45 @@ def resolve_resource_base_tsv(path_arg: str) -> Path:
     return path
 
 
+def download_resource_base_rows(
+    args: argparse.Namespace,
+    resource_base_tsv: Path,
+) -> list[dict[str, str]]:
+    """Download the current resource_base tab and return its rows.
+
+    A dry run reads the tab without replacing the local TSV. A failed download
+    stops the run, so the approvals never come from an outdated TSV by accident.
+    """
+    try:
+        if args.dry_run:
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / resource_base_tsv.name
+                count = download_resource_base_tsv(path, args.google_credentials)
+                print(f"Read {count} resource_base rows; would write them to {display_path(resource_base_tsv)}.")
+                return load_resource_base_rows(path)
+        count = download_resource_base_tsv(resource_base_tsv, args.google_credentials)
+    except ResourceBaseDownloadError as e:
+        raise SystemExit(
+            f"Could not download the resource_base tab: {e}\n{manual_download_instructions(resource_base_tsv)}"
+        )
+    print(f"Downloaded {count} resource_base rows to {display_path(resource_base_tsv)}.")
+    return load_resource_base_rows(resource_base_tsv)
+
+
 def prepare_resource_base_tsv(
     args: argparse.Namespace,
     resource_base_tsv: Path,
     require_for_new_source: bool,
 ) -> list[dict[str, str]]:
     if not args.skip_download:
-        if args.yes:
-            if not resource_base_tsv.exists():
-                print(resource_base_download_instructions(resource_base_tsv))
-        elif resource_base_tsv.exists():
-            if confirm(
-                "Refresh RepoMetaCuration resource_base TSV manually before continuing?",
-                default=False,
-            ):
-                prompt_for_resource_base_tsv(
-                    resource_base_tsv,
-                    args.dry_run,
-                    wait_for_replacement=True,
-                )
-        else:
-            print(f"Missing {display_path(resource_base_tsv)}.")
-            prompt_for_resource_base_tsv(resource_base_tsv, args.dry_run)
+        return download_resource_base_rows(args, resource_base_tsv)
 
     if resource_base_tsv.exists():
         return load_resource_base_rows(resource_base_tsv)
     if require_for_new_source or (not args.skip_sync and not args.dry_run):
         raise SystemExit(
-            f"Missing {display_path(resource_base_tsv)}. "
-            f"Download the resource_base tab as TSV from {RESOURCE_BASE_SHEET_URL} "
-            "and move it to the repository root before rerunning."
+            f"Missing {display_path(resource_base_tsv)}. Rerun without --skip-download "
+            f"to download the resource_base tab, or save a TSV of it from {RESOURCE_BASE_SHEET_URL} there."
         )
     print(
         f"Warning: {display_path(resource_base_tsv)} is missing; "
@@ -297,7 +281,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--skip-download",
         action="store_true",
-        help=argparse.SUPPRESS,
+        help="Read the TSV already at --resource-base-tsv instead of downloading the sheet.",
+    )
+    parser.add_argument(
+        "--google-credentials",
+        help="Service-account key JSON for the download. Defaults to GOOGLE_APPLICATION_CREDENTIALS.",
     )
     parser.add_argument(
         "--use-alternate-name-key",
