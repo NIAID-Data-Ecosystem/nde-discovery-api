@@ -140,6 +140,68 @@ def _find_first_query_string_query(query_obj):
     return None
 
 
+# Characters after which a "/" begins a new term, where Lucene reads it as the
+# opening slash of a /regex/.
+_TERM_BOUNDARY = frozenset(" \t\r\n(:+-!")
+
+
+def _closing_slash(query: str, start: int) -> int:
+    """Index of the next unescaped "/" at or after `start`, or -1."""
+    i = start
+    while i < len(query):
+        if query[i] == "\\":
+            i += 2
+            continue
+        if query[i] == "/":
+            return i
+        i += 1
+    return -1
+
+
+def escape_stray_slashes(query: str) -> str:
+    """Escape the "/" characters that would break a query_string query.
+
+    Lucene reads "/" as the start of a /regex/, so a slash inside a word, as in
+    HIV/AIDS or A/H1N1, makes Elasticsearch fail with "Failed to parse query"
+    and the API answer 400. The portal escapes slashes before it searches; this
+    does the same for everyone else who calls the API.
+
+    Left as they are: slashes that are already escaped (so portal queries don't
+    change), slashes inside "quoted phrases" and [range TO bounds], and a
+    /regex/ that starts a term and has a closing slash.
+    """
+    out = []
+    i = 0
+    in_quotes = False
+    range_depth = 0
+    while i < len(query):
+        ch = query[i]
+        if ch == "\\":
+            out.append(query[i:i + 2])
+            i += 2
+            continue
+        if ch == '"':
+            in_quotes = not in_quotes
+        elif not in_quotes:
+            if ch in "[{":
+                range_depth += 1
+            elif ch in "]}" and range_depth:
+                range_depth -= 1
+            elif ch == "/" and not range_depth:
+                starts_term = i == 0 or query[i - 1] in _TERM_BOUNDARY
+                close = _closing_slash(query, i + 1) if starts_term else -1
+                if close != -1:  # a /regex/: keep it
+                    out.append(query[i:close + 1])
+                    i = close + 1
+                    continue
+                out.append("\\/")
+                i += 1
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def _looks_like_advanced_query_string(q: str) -> bool:
     q = (q or "").strip()
     if not q:
@@ -485,7 +547,8 @@ class NDEESQueryBackend(AsyncESQueryBackend):
         # like @type:"ResourceCatalog"), treat it as a hard filter.
         # This preserves expected filtering semantics while still using kNN for ranking.
         if _looks_like_advanced_query_string(str(user_q)):
-            base_filters.append(self._query_string_filter(str(user_q)))
+            base_filters.append(
+                self._query_string_filter(escape_stray_slashes(str(user_q))))
 
         extra_filter = options.get("extra_filter")
 
@@ -639,11 +702,13 @@ class NDEQueryBuilder(ESQueryBuilder):
     def default_string_query(self, q, options):
         search = Search()
         q = q.strip()
+        # Term queries match the text as typed; query_string needs "/" escaped.
+        query_text = escape_stray_slashes(q)
 
         # elasticsearch query string syntax
         # https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-query-string-query.html#query-string-syntax
         if ":" in q or " AND " in q or " OR " in q:
-            search = search.query("query_string", query=q,
+            search = search.query("query_string", query=query_text,
                                   default_operator="AND", lenient=True)
 
         # term search
@@ -653,7 +718,7 @@ class NDEQueryBuilder(ESQueryBuilder):
                 Q("term", _id={"value": q.strip('"'), "boost": 5}),
                 Q("term", name={"value": q.strip('"'), "boost": 5}),
                 # query string
-                Q("query_string", query=q, default_operator="AND", lenient=True),
+                Q("query_string", query=query_text, default_operator="AND", lenient=True),
             ]
 
             search = search.query("dis_max", queries=queries)
@@ -666,19 +731,20 @@ class NDEQueryBuilder(ESQueryBuilder):
         return search
 
     def build_queries(self, q, custom_function_script):
+        query_text = escape_stray_slashes(q)
         queries = [
             Q("function_score", query=Q("term", _id={"value": q, "boost": 5}),
               script_score={"script": custom_function_script} if custom_function_script else None, boost_mode="replace"),
             Q("function_score", query=Q("term", name={"value": q, "boost": 5}),
               script_score={"script": custom_function_script} if custom_function_script else None, boost_mode="replace"),
-            Q("function_score", query=Q("query_string", query=q, default_operator="AND", lenient=True),
+            Q("function_score", query=Q("query_string", query=query_text, default_operator="AND", lenient=True),
               script_score={"script": custom_function_script} if custom_function_script else None, boost_mode="replace"),
         ]
         # check if q contains wildcards if not add wildcard query to every word
         if not ("*" in q or "?" in q):
             wc_query = Q(
                 "query_string",
-                query="* ".join(q.split()) + "*",
+                query="* ".join(query_text.split()) + "*",
                 default_operator="AND",
                 boost=0.5,
                 lenient=True,
