@@ -1,0 +1,174 @@
+{
+ "took": 18,
+ "total": 15604,
+ "max_score": 1006.7249,
+ "hits": [
+  {
+   "@type": "ResourceCatalog",
+   "_id": "dde_5a908221f16d72c6",
+   "_ignored": [
+    "all.keyword"
+   ],
+   "_score": 1006.7249,
+   "conditionsOfAccess": "Open",
+   "date": "2026-11-20",
+   "description": "The Centers of Excellence for Influenza Research and Response (CEIRR) Network is a multidisciplinary and collaborative research network funded by the National Institute of Allergy and Infectious Diseases (NIAID) to study the natural history, transmission and pathogenesis of influenza, and provide an international research infrastructure to address influenza outbreaks.\n\nCEIRR Centers conduct studies both in the United States and abroad to study key influenza research areas and provide pandemic response. Centers undertake projects that aim to better understand the immune response to influenza vaccination and infection and identify which immunological factors can determine disease severity. Surveillance projects investigate how influenza viruses infect, evolve, and transmit in both human and animal infections.",
+   "genre": "IID",
+   "healthCondition": [
+    {
+     "name": "COVID-19"
+    },
+    {
+     "name": "infectious disease"
+    },
+    {
+     "name": "influenza"
+    }
+   ],
+   "includedInDataCatalog": [
+    {
+     "name": "Data Discovery Engine (DDE)"
+    }
+   ],
+   "infectiousAgent": [
+    {
+     "name": "Influenza C virus"
+    },
+    {
+     "name": "Severe acute respiratory syndrome coronavirus 2"
+    },
+    {
+     "name": "Influenza A virus"
+    },
+    {
+     "name": "Influenza B virus"
+    }
+   ],
+   "measurementTechnique": [
+    {
+     "name": "Curation"
+    },
+    {
+     "name": "Surveillance"
+    },
+    {
+     "name": "Assessment"
+    },
+    {
+     "name": "sequencing assay"
+    },
+    {
+     "name": "gene expression assay"
+    },
+    {
+     "name": "cytometry time of flight assay"
+    },
+    {
+     "name": "microarray assay"
+    },
+    {
+     "name": "enzyme-linked immunosorbent spot assay"
+    },
+    {
+     "name": "enzyme linked immunosorbent assay"
+    },
+    {
+     "name": "flow cytometry method"
+    },
+    {
+     "name": "Hemagglutination Inhibition Assay"
+    },
+    {
+     "name": "histology"
+    },
+    {
+     "name": "RNA-seq assay"
+    },
+    {
+     "name": "Neuraminidase Inhibition Assay"
+    }
+   ],
+   "name": "NIAID CEIRR Network",
+   "species": [
+    {
+     "name": "Homo sapiens"
+    },
+    {
+     "name": "Aves"
+    },
+    {
+     "name": "Sus scrofa domesticus"
+    }
+   ]
+  },
+  {
+   "@type": "Dataset",
+   "_id": "figshare_5663083",
+   "_score": 23.497782,
+   "date": "2017-12-04",
+   "description": "Barriers of Influenza Vaccination Intention and Behavior \u2013 A Systematic Review of Influenza Vaccine Hesitancy, 2005 \u2013 2016\n - Sheet 0",
+   "healthCondition": [
+    {
+     "name": "influenza"
+    }
+   ],
+   "includedInDataCatalog": {
+    "name": "Figshare"
+   },
+   "name": "Barriers of Influenza Vaccination Intention and Behavior \u2013 A Systematic Review of Influenza Vaccine Hesitancy, 2005 \u2013 2016 - Sheet 0",
+   "topicCategory": [
+    {
+     "name": "Medicine"
+    },
+    {
+     "name": "Biotechnology"
+    },
+    {
+     "name": "Oncology"
+    },
+    {
+     "name": "Infectious disease"
+    },
+    {
+     "name": "Environmental sciences"
+    }
+   ]
+  },
+  {
+   "@type": "Dataset",
+   "_id": "figshare_12822040",
+   "_score": 23.269806,
+   "date": "2020-08-18",
+   "description": "Caregiver-reported influenza vaccination coverage among elementary school students during the school-located influenza vaccination intervention period.\n",
+   "healthCondition": [
+    {
+     "name": "influenza"
+    }
+   ],
+   "includedInDataCatalog": {
+    "name": "Figshare"
+   },
+   "name": "Caregiver-reported influenza vaccination coverage among elementary school students during the school-located influenza vaccination intervention period.",
+   "topicCategory": [
+    {
+     "name": "Medicine"
+    },
+    {
+     "name": "Biotechnology"
+    },
+    {
+     "name": "Oncology"
+    },
+    {
+     "name": "Infectious disease"
+    },
+    {
+     "name": "Virology"
+    },
+    {
+     "name": "Computational biology"
+    }
+   ]
+  }
+ ]
+}

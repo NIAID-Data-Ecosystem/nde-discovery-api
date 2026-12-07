@@ -1,0 +1,267 @@
+{
+ "took": 3,
+ "total": 1,
+ "max_score": 2.955,
+ "hits": [
+  {
+   "@type": "Dataset",
+   "_id": "sdy2746",
+   "_ignored": [
+    "all.keyword"
+   ],
+   "_score": 2.955,
+   "abstract": "Vaccines targeting SARS-CoV-2 have been shown to be highly effective; however, the breadth against emerging variants and the longevity of protection remains unclear. Postimmunization boosting has been shown to be beneficial for disease protection, and as new variants continue to emerge, periodic (and perhaps annual) vaccination will likely be recommended. New seasonal influenza virus vaccines currently need to be developed every year due to continual antigenic drift, an undertaking made possible by a robust global vaccine production and distribution infrastructure. To create a seasonal combination vaccine targeting both influenza viruses and SARS-CoV-2 that is also amenable to frequent reformulation, we have developed an influenza A virus (IAV) genetic platform that allows the incorporation of an immunogenic domain of the SARS-CoV-2 spike (S) protein onto IAV particles. Vaccination with this combination vaccine elicited neutralizing antibodies and provided protection from lethal challenge with both pathogens in mice. This approach may allow the leveraging of established influenza vaccine infrastructure to generate a cost-effective and scalable seasonal vaccine solution for both influenza and coronaviruses.",
+   "alternateName": [
+    "SDY2746",
+    "10.21430/M3Y1UZJBP5",
+    "A Virion-Based Combination Vaccine Protects against Influenza and SARS-CoV-2 Disease in Mice"
+   ],
+   "author": [
+    {
+     "@type": "Person",
+     "affiliation": {
+      "@type": "Organization",
+      "name": "Duke University"
+     },
+     "name": "Nicholas Heaton"
+    },
+    {
+     "@type": "Person",
+     "affiliation": {
+      "@type": "Organization",
+      "name": "Duke University"
+     },
+     "name": "Brook Heaton"
+    }
+   ],
+   "citedBy": [
+    {
+     "@type": "ScholarlyArticle",
+     "doi": "10.1128/jvi.00689-22",
+     "name": "A Virion-Based Combination Vaccine Protects against Influenza and SARS-CoV-2 Disease in Mice.",
+     "pmid": "35862698",
+     "url": "https://pubmed.ncbi.nlm.nih.gov/35862698"
+    }
+   ],
+   "conditionsOfAccess": "Closed",
+   "curatedBy": {
+    "@type": "DataCatalog",
+    "archivedAt": "https://immport.org/shared/study/SDY2746",
+    "name": "ImmPort",
+    "url": "https://immport.org",
+    "versionDate": "2025-10-30T00:00:00"
+   },
+   "date": "2026-01-20",
+   "dateModified": "2026-01-20T06:06:32",
+   "description": "Vaccines targeting SARS-CoV-2 have been shown to be highly effective; however, the breadth against emerging variants and the longevity of protection remains unclear. Postimmunization boosting has been shown to be beneficial for disease protection, and as new variants continue to emerge, periodic (and perhaps annual) vaccination will likely be recommended. New seasonal influenza virus vaccines currently need to be developed every year due to continual antigenic drift, an undertaking made possible by a robust global vaccine production and distribution infrastructure. To create a seasonal combination vaccine targeting both influenza viruses and SARS-CoV-2 that is also amenable to frequent reformulation, we have developed an influenza A virus (IAV) genetic platform that allows the incorporation of an immunogenic domain of the SARS-CoV-2 spike (S) protein onto IAV particles. Vaccination with this combination vaccine elicited neutralizing antibodies and provided protection from lethal challenge with both pathogens in mice. This approach may allow the leveraging of established influenza vaccine infrastructure to generate a cost-effective and scalable seasonal vaccine solution for both influenza and coronaviruses.",
+   "distribution": [
+    {
+     "@type": "DataDownload",
+     "checksum": {
+      "@type": "PropertyValue",
+      "propertyID": "MD5",
+      "value": "6d1452886ed0cfc3ab29b1e3a44edc49"
+     },
+     "contentSize": "1.92 MB",
+     "contentUrl": "https://www.immport.org/data/query/drs/download/s3/cc20cdfe-b48f-423e-9ebf-051defb772b9",
+     "dateModified": "2026-01-20T06:06:32",
+     "description": "ZIP file containing the complete released dataset for ImmPort study SDY2746.",
+     "encodingFormat": "application/zip",
+     "name": "SDY2746_DR58_ALL_DATA.zip"
+    }
+   ],
+   "doi": "10.21430/M3Y1UZJBP5",
+   "funding": [
+    {
+     "@type": "MonetaryGrant",
+     "endDate": "2020-09-09",
+     "funder": [
+      {
+       "@type": "Organization",
+       "alternateName": [
+        "National Institute of Allergy & Infectious Diseases",
+        "NIAID",
+        "Instituto Nacional de Alergias y Enfermedades Infecciosas"
+       ],
+       "identifier": "https://ror.org/043z4tv69",
+       "name": "National Institute of Allergy and Infectious Diseases",
+       "parentOrganization": "National Institutes of Health"
+      }
+     ],
+     "identifier": "75N93019C00050-0-9999-1",
+     "name": "COLLABORATIVE INFLUENZA VACCINE INNOVATION CENTER ",
+     "startDate": "2019-09-10",
+     "url": "https://reporter.nih.gov/project-details/10026119"
+    },
+    {
+     "@type": "MonetaryGrant",
+     "funder": {
+      "@type": "Organization",
+      "alternateName": [
+       "National Institute of Allergy & Infectious Diseases",
+       "NIAID",
+       "Instituto Nacional de Alergias y Enfermedades Infecciosas"
+      ],
+      "identifier": "https://ror.org/043z4tv69",
+      "name": "National Institute of Allergy and Infectious Diseases",
+      "parentOrganization": "National Institutes of Health"
+     }
+    }
+   ],
+   "healthCondition": [
+    {
+     "@type": "DefinedTerm",
+     "curatedBy": {
+      "@type": "Organization",
+      "name": "ImmPort Curation",
+      "url": "www.immport.org"
+     },
+     "identifier": "0080600",
+     "inDefinedTermSet": "DOID",
+     "isCurated": true,
+     "name": "COVID-19",
+     "originalName": "COVID-19",
+     "url": "http://purl.obolibrary.org/obo/DOID_0080600"
+    },
+    {
+     "@type": "DefinedTerm",
+     "curatedBy": {
+      "@type": "Organization",
+      "name": "ImmPort Curation",
+      "url": "www.immport.org"
+     },
+     "identifier": "8469",
+     "inDefinedTermSet": "DOID",
+     "isCurated": true,
+     "name": "influenza",
+     "originalName": "influenza",
+     "url": "http://purl.obolibrary.org/obo/DOID_8469"
+    }
+   ],
+   "ibmGraniteEmbeddingModel": "ibm-granite/granite-embedding-125m-english;normalize=true",
+   "ibmGraniteEmbeddingTextHash": "sha256:5777670281c83e033405ca5bd39af647a95543a7f233236b3f719abf80ed1158",
+   "ibmGraniteEmbeddingTextVersion": "sample-summary-v1",
+   "identifier": [
+    "SDY2746",
+    "10.21430/M3Y1UZJBP5"
+   ],
+   "includedInDataCatalog": {
+    "@type": "DataCatalog",
+    "archivedAt": "https://immport.org/shared/study/SDY2746",
+    "identifier": "immport",
+    "name": "Immunology Database and Analysis Portal (ImmPort)",
+    "url": "https://immport.org",
+    "versionDate": "2025-10-30T00:00:00"
+   },
+   "infectiousAgent": [
+    {
+     "@type": "DefinedTerm",
+     "alternateName": [
+      "Influenza virus type A",
+      "Human Influenza A Virus",
+      "influenza A virus",
+      "FLUAV"
+     ],
+     "classification": "infectiousAgent",
+     "displayName": "Influenza A virus",
+     "fromEXTRACT": true,
+     "identifier": "11320",
+     "inDefinedTermSet": "UniProt",
+     "isCurated": false,
+     "name": "Influenza A virus",
+     "originalName": "influenza A virus",
+     "url": "https://www.uniprot.org/taxonomy/11320"
+    },
+    {
+     "@type": "DefinedTerm",
+     "alternateName": [
+      "Influenzavirus",
+      "Influenza virus",
+      "avian influenza virus",
+      "Influenza virus sp."
+     ],
+     "classification": "infectiousAgent",
+     "displayName": "unidentified influenza virus",
+     "fromEXTRACT": true,
+     "identifier": "11309",
+     "inDefinedTermSet": "UniProt",
+     "isCurated": false,
+     "name": "unidentified influenza virus",
+     "originalName": "influenza virus",
+     "url": "https://www.uniprot.org/taxonomy/11309"
+    },
+    {
+     "@type": "DefinedTerm",
+     "alternateName": [
+      "COVID-19 virus",
+      "SARS-CoV2",
+      "COVID19",
+      "Human coronavirus 2019",
+      "SARS-2",
+      "2019-nCoV",
+      "HCoV-19",
+      "Wuhan coronavirus",
+      "Wuhan seafood market pneumonia virus",
+      "COVID-19"
+     ],
+     "classification": "infectiousAgent",
+     "commonName": "2019-nCoV",
+     "displayName": "2019-nCoV | Severe acute respiratory syndrome coronavirus 2",
+     "fromEXTRACT": true,
+     "identifier": "2697049",
+     "inDefinedTermSet": "UniProt",
+     "isCurated": false,
+     "name": "Severe acute respiratory syndrome coronavirus 2",
+     "originalName": "SARS-COV-2",
+     "url": "https://www.uniprot.org/taxonomy/2697049"
+    }
+   ],
+   "isAccessibleForFree": true,
+   "isBasedOn": [
+    {
+     "@type": "CreativeWork",
+     "additionalType": {
+      "@type": "DefinedTerm",
+      "identifier": "C70817",
+      "inDefinedTermSet": "NCIT",
+      "isCurated": true,
+      "name": "Study Protocol",
+      "originalName": "Study Protocol",
+      "url": "http://purl.obolibrary.org/obo/NCIT_C70817"
+     },
+     "description": "Testing a combination influenza virus-based vaccine that incorporates both influenza A virus (IAV) and SARS-CoV-2 antigens.",
+     "identifier": "PTL12039",
+     "name": "Heaton003_Protocol.docx",
+     "url": "https://www.immport.org/browser/?path=SDY2746"
+    }
+   ],
+   "keywords": [
+    "COVID-19",
+    "influenza",
+    "RT-PCR, ELISA, Western Blot, plaque assay, neutralization",
+    "CIVICs Collaborative Influenza Vaccine Innovation Centers"
+   ],
+   "license": "https://www.immport.org/agreement",
+   "name": "A Virion-Based Combination Vaccine Protects against Influenza and SARS-CoV-2 Disease in Mice",
+   "sameAs": "https://doi.org/10.21430/M3Y1UZJBP5",
+   "species": [
+    {
+     "@type": "DefinedTerm",
+     "alternateName": [
+      "mice"
+     ],
+     "classification": "host",
+     "displayName": "Mus sp.",
+     "fromEXTRACT": true,
+     "identifier": "10095",
+     "inDefinedTermSet": "UniProt",
+     "isCurated": false,
+     "name": "Mus sp.",
+     "originalName": "Mice",
+     "url": "https://www.uniprot.org/taxonomy/10095"
+    }
+   ],
+   "url": "https://immport.org/shared/study/SDY2746"
+  }
+ ]
+}

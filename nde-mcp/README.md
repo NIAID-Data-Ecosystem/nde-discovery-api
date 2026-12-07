@@ -1,0 +1,122 @@
+# nde-mcp
+
+An [MCP](https://modelcontextprotocol.io) server for the NIAID Data Ecosystem (NDE) Discovery API.
+Claude and other MCP clients can use it to search NDE records, read whole records, count records by
+field, and list repositories. It only reads data: it calls the public production API
+(`https://api.data.niaid.nih.gov/v1`) and needs no credentials.
+
+## Use it in Claude Code
+
+You need [uv](https://docs.astral.sh/uv/).
+
+```bash
+claude mcp add nde -- uv run --directory /path/to/nde-discovery-api/nde-mcp nde-mcp
+```
+
+Start a new session and the tools appear as `mcp__nde__*`. Remove it with `claude mcp remove nde`.
+
+For Claude Desktop, add this to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "nde": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/nde-discovery-api/nde-mcp", "nde-mcp"]
+    }
+  }
+}
+```
+
+## Tools
+
+| Tool | What it answers | API call |
+|---|---|---|
+| `search_resources` | Find records by keyword, Lucene query, or meaning (`semantic`), with filters, types, dates, sort and paging | `/v1/query` with `fields`, `extra_filter` and optionally `use_ai_search` |
+| `get_resource` | One record's full metadata, or only the `fields` you name | `/v1/query?q=_id:"<id>"`, the same call the portal makes |
+| `count_by_field` | "How many" questions: counts by repository, pathogen, species, year and so on, and the exact values to use in filters | `/v1/query?size=0&facets=…&hist=…` |
+| `list_repositories` | Which sources NDE harvests, how many records each has, and when each was harvested | catalog facet plus `/v1/metadata` (cached) |
+| `find_fields` | Field paths, and how each one matches | `/v1/metadata/fields` (cached) |
+
+Each tool returns compact text written for a model to read. The server also sends instructions
+that tell clients how the tools fit together.
+
+## Configuration
+
+The server always uses the production API and portal; there is no setting to point it elsewhere.
+
+| Variable | Default | |
+|---|---|---|
+| `NDE_API_TIMEOUT` | `45` | seconds per API request |
+| `NDE_CACHE_TTL` | `3600` | seconds to keep the field mapping, repository counts and condensed `/v1/metadata` |
+| `LOG_LEVEL` | `INFO` | |
+| `NDE_MCP_ALLOWED_HOSTS` | (unset) | HTTP mode only: comma-separated `Host` values to accept, such as `api.data.niaid.nih.gov` |
+| `NDE_MCP_ALLOWED_ORIGINS` | (unset) | HTTP mode only: comma-separated `Origin` values to accept |
+
+Each request to the API has the User-Agent `nde-mcp/<version>`, so the API's logs show which
+traffic came from this server.
+
+## Hosting it
+
+```bash
+uv run nde-mcp --http --host 0.0.0.0 --port 8000   # MCP at /mcp, health check at /health
+```
+
+HTTP mode is stateless and answers in plain JSON, so any number of copies can sit behind a load
+balancer. To run it in a container:
+
+```bash
+docker build -t nde-mcp .
+docker run -p 8000:8000 -e NDE_MCP_ALLOWED_HOSTS=mcp.example.org nde-mcp
+```
+
+The image runs as a non-root user and needs about 60 MB of memory. `/health` answers for any
+`Host` header, so load balancer health checks work while `/mcp` stays limited to the allowed hosts.
+
+- Run it as its own small service, not inside the API process: the API runs on Tornado, and the MCP
+  SDK serves an ASGI app.
+- Set `NDE_MCP_ALLOWED_HOSTS` to the public hostname. Without it, the SDK protects only localhost
+  binds against DNS rebinding.
+- claude.ai custom connectors call from Anthropic's cloud, so the URL must be public. No
+  authentication is needed for public, read-only data.
+- Rate limit at the proxy or load balancer. An agent often makes 5–15 calls per question.
+
+## Development
+
+```bash
+uv sync
+uv run pytest   # offline: the tests use trimmed copies of API responses from tests/fixtures
+```
+
+The code is split into `api.py` (HTTP client and caches), `query.py` (filters, escaping, links),
+`render.py` (text output) and `server.py` (the tools and the entry point). It uses the official
+`mcp` Python SDK, v2 (`MCPServer`).
+
+## Design notes
+
+These come from the API and from running test questions through Claude with only this server
+connected.
+
+- **Size is the main constraint.** A full record is 1–116 KB of JSON-LD, and 10 full search hits
+  come to about 43k tokens. The tools ask the API for only the fields they show, so 10 hits come to
+  about 1–2.5k tokens and a full record to about 1–10k (cut off at 40k characters). `/v1/metadata`
+  is about 3 MB, so the server condenses it and caches the result.
+- **Filters on most annotation fields ignore case.** The pathogen, species, disease, technique,
+  funder and topic fields are keyword fields with a lowercase normalizer: a value has to match the
+  whole stored value, but in any case. Their facet values come back in lowercase.
+  `includedInDataCatalog.name` is case-sensitive and its names are long, such as "Immunology
+  Database and Analysis Portal (ImmPort)". In testing, the model's first try with "ImmPort" found
+  nothing, so the server now maps short names to the exact ones and says so in its output.
+- **Slashes in queries.** Lucene reads `/` as the start of a regular expression, so a plain search
+  for `HIV/AIDS` used to return a 400. The API escapes these slashes itself since 2026-12-04. The
+  server escapes them too, and if a plain keyword query still fails to parse, it retries once with
+  every special character escaped.
+- **Semantic search (`use_ai_search`)** runs a kNN search over text embeddings. Its `total` is
+  always the 1,000-record kNN window, not a count of matches, and Samples have no embeddings, so it
+  never returns them. The tool says both things in its output.
+- **Matching repositories rank first.** The API boosts ResourceCatalog records, as the portal
+  expects. The tool description tells the model it can leave them out with `types`.
+- **Debug parameters** (`explain`, `raw`, `rawquery`, `dev`) are never sent.
+- **Test questions:** six questions (repository rankings, a COVID-19 trend, RSV transcriptomics,
+  malaria vaccine trials, phylogenetics software, parasite repositories) were all answered from
+  the tool results, with portal links. Each took 5–13 tool calls.
