@@ -1,0 +1,8 @@
+.venv/
+tests/
+**/__pycache__/
+.pytest_cache/
+*.egg-info/
+Dockerfile
+.dockerignore
+.ruff_cache/

@@ -1,0 +1,171 @@
+{
+ "took": 36,
+ "total": 57988,
+ "max_score": null,
+ "facets": {
+  "infectiousAgent.name": {
+   "_type": "terms",
+   "terms": [
+    {
+     "count": 11287,
+     "term": "mycobacterium tuberculosis"
+    },
+    {
+     "count": 2735,
+     "term": "mycobacterium tuberculosis (strain atcc 25618 / h37rv)"
+    },
+    {
+     "count": 1477,
+     "term": "human immunodeficiency virus 2"
+    },
+    {
+     "count": 817,
+     "term": "mycobacterium bovis"
+    },
+    {
+     "count": 346,
+     "term": "mycobacterium avium"
+    }
+   ],
+   "other": 17078,
+   "missing": 34297,
+   "total": 16662
+  },
+  "includedInDataCatalog.name": {
+   "_type": "terms",
+   "terms": [
+    {
+     "count": 21561,
+     "term": "NCBI Gene Expression Omnibus (NCBI GEO)"
+    },
+    {
+     "count": 15753,
+     "term": "Figshare"
+    },
+    {
+     "count": 6431,
+     "term": "NCBI BioProject"
+    },
+    {
+     "count": 5040,
+     "term": "NCBI Sequence Read Archive (NCBI SRA)"
+    },
+    {
+     "count": 4360,
+     "term": "Protein Data Bank (PDB)"
+    }
+   ],
+   "other": 5395,
+   "missing": 0,
+   "total": 53145
+  },
+  "hist_dates": {
+   "_type": "terms",
+   "terms": [
+    {
+     "count": 41,
+     "term": "1753-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 5,
+     "term": "2003-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 3,
+     "term": "2004-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 478,
+     "term": "2005-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 128,
+     "term": "2006-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 105,
+     "term": "2007-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 266,
+     "term": "2008-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 394,
+     "term": "2009-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 1139,
+     "term": "2010-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 448,
+     "term": "2011-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 1320,
+     "term": "2012-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 665,
+     "term": "2013-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 3699,
+     "term": "2014-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 2931,
+     "term": "2015-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 2331,
+     "term": "2016-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 2029,
+     "term": "2017-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 2563,
+     "term": "2018-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 5029,
+     "term": "2019-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 4741,
+     "term": "2020-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 4649,
+     "term": "2021-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 2808,
+     "term": "2022-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 4785,
+     "term": "2023-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 5369,
+     "term": "2024-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 4485,
+     "term": "2025-01-01T00:00:00.000Z"
+    },
+    {
+     "count": 4269,
+     "term": "2026-01-01T00:00:00.000Z"
+    }
+   ],
+   "other": 0,
+   "missing": 0,
+   "total": 54680
+  }
+ }
+}
