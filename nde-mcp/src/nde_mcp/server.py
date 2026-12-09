@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, get_args
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -49,6 +49,8 @@ from nde_mcp.render import (
 )
 
 log = logging.getLogger("nde_mcp")
+
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 INSTRUCTIONS = """\
 The NIAID Data Ecosystem (NDE) indexes millions of metadata records for infectious and \
@@ -123,7 +125,7 @@ DateFromArg = Annotated[
 DateToArg = Annotated[str | None, Field(description="Only records dated on or before this (YYYY, YYYY-MM or YYYY-MM-DD).")]
 
 
-def build_server(settings: Settings | None = None, api: NDEClient | None = None) -> MCPServer:
+def build_server(settings: Settings | None = None, api: NDEClient | None = None, log_level: LogLevel = "INFO") -> MCPServer:
     settings = settings or Settings.from_env()
     api = api or NDEClient(settings)
     portal = settings.portal_url
@@ -135,6 +137,7 @@ def build_server(settings: Settings | None = None, api: NDEClient | None = None)
         instructions=INSTRUCTIONS,
         website_url=portal,
         version=__version__,
+        log_level=log_level,  # also the HTTP server's: WARNING drops its line per request
     )
 
     async def call_api(params: dict[str, Any], raw_query: str = "") -> tuple[dict[str, Any], str | None]:
@@ -468,10 +471,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"), help="HTTP bind address")
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")), help="HTTP port")
     args = parser.parse_args(argv)
+    level = os.environ.get("LOG_LEVEL", "INFO").strip().upper()
+    if level not in get_args(LogLevel):
+        parser.error(f"LOG_LEVEL must be one of {', '.join(get_args(LogLevel))}, not {level!r}")
 
-    logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("httpx2").setLevel(logging.WARNING)
-    server = build_server()
+    server = build_server(log_level=level)
     if not args.http:
         server.run()  # stdio; stdout carries the protocol, logs go to stderr
         return

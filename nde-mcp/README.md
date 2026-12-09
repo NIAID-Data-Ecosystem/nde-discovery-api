@@ -49,9 +49,9 @@ The server always uses the production API and portal; there is no setting to poi
 |---|---|---|
 | `NDE_API_TIMEOUT` | `45` | seconds per API request |
 | `NDE_CACHE_TTL` | `3600` | seconds to keep the field mapping, repository counts and condensed `/v1/metadata` |
-| `LOG_LEVEL` | `INFO` | |
+| `LOG_LEVEL` | `INFO` | also the HTTP server's; `WARNING` drops its line per request |
 | `NDE_MCP_ALLOWED_HOSTS` | (unset) | HTTP mode only: comma-separated `Host` values to accept, such as `api.data.niaid.nih.gov` |
-| `NDE_MCP_ALLOWED_ORIGINS` | (unset) | HTTP mode only: comma-separated `Origin` values to accept |
+| `NDE_MCP_ALLOWED_ORIGINS` | (unset) | HTTP mode only: comma-separated `Origin` values to accept. Requests without an `Origin` header, which most non-browser clients send, are always accepted |
 
 Each request to the API has the User-Agent `nde-mcp/<version>`, so the API's logs show which
 traffic came from this server.
