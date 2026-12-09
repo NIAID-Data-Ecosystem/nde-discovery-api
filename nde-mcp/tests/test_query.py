@@ -122,3 +122,12 @@ def test_repository_short_names_resolve_to_exact_names():
     assert resolve_repository(immport, names, index) == immport
     assert resolve_repository("*ImmPort*", names, index) == "*ImmPort*"
     assert resolve_repository("Not A Repository", names, index) == "Not A Repository"
+
+
+def test_files_only_clause_keeps_geo_samples():
+    from nde_mcp.query import FILES_CLAUSE, with_files_clause
+
+    assert with_files_clause("") == FILES_CLAUSE
+    combined = with_files_clause('(@type:("Dataset"))')
+    assert combined.startswith('(@type:("Dataset")) AND (_exists_:distribution.contentUrl AND NOT includedInDataCatalog.name:(')
+    assert combined.endswith('AND NOT (includedInDataCatalog.name:"NCBI Gene Expression Omnibus (NCBI GEO)" AND NOT @type:"Sample"))')

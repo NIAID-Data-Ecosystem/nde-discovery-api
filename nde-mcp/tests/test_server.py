@@ -139,3 +139,36 @@ async def test_repository_short_names_are_expanded_and_reported(server, fake_api
         result = await client.call_tool("search_resources", {"query": "malaria vaccine", "filters": {"includedInDataCatalog.name": "ImmPort"}})
     assert fake_api.params()["extra_filter"] == '(includedInDataCatalog.name:("Immunology Database and Analysis Portal (ImmPort)"))'
     assert text_of(result).startswith('Repository "ImmPort" was read as "Immunology Database and Analysis Portal (ImmPort)".')
+
+
+async def test_files_only_filters_the_api_but_not_the_portal_link(server, fake_api):
+    fake_api.on("/query", json=load("search_influenza.json"))
+    async with Client(server) as client:
+        result = await client.call_tool("search_resources", {"query": "influenza", "types": ["Dataset"], "files_only": True})
+    assert not result.is_error, text_of(result)
+    params = fake_api.params()
+    assert params["extra_filter"].startswith('(@type:("Dataset")) AND (_exists_:distribution.contentUrl')
+    assert "distribution.contentUrl" in params["fields"]
+    text = text_of(result)
+    assert "can't limit a search to records with files" in text
+    link = text.split("Portal search: ")[1].split("\n")[0]
+    assert "_exists_" not in link and "filters=%28%40type" in link
+
+
+async def test_count_by_field_can_count_only_records_with_files(server, fake_api):
+    fake_api.on("/query", json=load("counts_tuberculosis.json"))
+    async with Client(server) as client:
+        result = await client.call_tool("count_by_field", {"fields": ["includedInDataCatalog.name"], "files_only": True})
+    assert not result.is_error, text_of(result)
+    assert fake_api.params()["extra_filter"].startswith("(_exists_:distribution.contentUrl")
+    assert "public NDE records" not in text_of(result)
+
+
+async def test_starter_prompts(server):
+    async with Client(server) as client:
+        prompts = {p.name: p for p in (await client.list_prompts()).prompts}
+        assert set(prompts) == {"get_started", "find_datasets", "get_the_data", "size_up_topic"}
+        topic = prompts["find_datasets"].arguments[0]
+        assert topic.name == "topic" and topic.required and topic.description
+        result = await client.get_prompt("find_datasets", {"topic": "malaria drug resistance"})
+    assert "about malaria drug resistance." in result.messages[0].content.text

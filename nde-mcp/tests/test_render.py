@@ -1,10 +1,12 @@
 from nde_mcp.api import condense_source_metadata
 from nde_mcp.render import (
     clean_text,
+    files_summary,
     render_histogram,
     render_record,
     render_repositories,
     render_search,
+    short_format,
 )
 
 from .conftest import load
@@ -68,3 +70,63 @@ def test_repositories_join_counts_with_source_metadata():
     if known.get("catalog_id"):
         assert f"repository record: {known['catalog_id']}" in text
     assert "species.name" in info["normalized_fields"]
+
+
+def test_files_summary_tells_files_from_pages():
+    page = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE1"
+    assert files_summary({"url": page, "distribution": {"contentUrl": page}}) == "none linked; only the repository's page"
+    geo_sample = {
+        "distribution": [
+            {"contentUrl": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1"},
+            {"contentUrl": "ftp://ftp.ncbi.nlm.nih.gov/geo/samples/GSM1nnn/GSM1/suppl/GSM1_counts.tsv.gz"},
+            {"contentUrl": "ftp://ftp.ncbi.nlm.nih.gov/geo/samples/GSM1nnn/GSM1/suppl/GSM1_matrix.mtx.gz"},
+        ]
+    }
+    assert files_summary(geo_sample) == "2 links (TSV.GZ, MTX.GZ)"
+    pdb = {
+        "distribution": [
+            {"contentUrl": "https://www.rcsb.org/fasta/entry/6D32", "encodingFormat": "FASTA"},
+            {"contentUrl": "https://files.rcsb.org/download/6D32.cif", "encodingFormat": "PDBx/mmCIF"},
+        ]
+    }
+    assert files_summary(pdb) == "2 links (FASTA, PDBx/mmCIF)"
+    assert files_summary({"distribution": {"contentUrl": "https://ndownloader.figshare.com/files/1"}}) == "1 link"
+    omicsdi = {"distribution": {"contentUrl": "https://www.omicsdi.org/ws/dataset/pride/PXD1", "encodingFormat": "XML"}}
+    assert files_summary(omicsdi) == "none linked; only the repository's page"
+    dataverse = {
+        "distribution": [
+            {"name": "a.tab", "encodingFormat": "text/tab-separated-values"},
+            {"name": "b.pdf", "encodingFormat": "application/pdf"},
+        ]
+    }
+    assert files_summary(dataverse) == "2 files (TSV, PDF) listed without links"
+    assert files_summary({"distribution": [{}]}) == "none listed"
+
+
+def test_short_format_names():
+    assert short_format("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") == "XLSX"
+    assert short_format("text/tab-separated-values") == "TSV"
+    assert short_format("application/x-hdf5") == "HDF5"
+    assert short_format("csv") == "CSV"
+    assert short_format("PDBx/mmCIF") == "PDBx/mmCIF"
+
+
+def test_search_results_say_how_to_get_data_once_per_repository():
+    sra = {"name": "NCBI Sequence Read Archive (NCBI SRA)"}
+    hits = [
+        {"_id": "ncbi_sra_srp1", "@type": "Dataset", "name": "Reads", "includedInDataCatalog": sra, "distribution": [{}]},
+        {"_id": "ncbi_sra_srp2", "@type": "Dataset", "name": "More reads", "includedInDataCatalog": sra},
+        {"_id": "biotools_x", "@type": "ComputationalTool", "name": "Tool", "includedInDataCatalog": {"name": "bio.tools"}},
+    ]
+    text = render_search({"total": 3, "hits": hits}, offset=0, semantic=False, sort="relevance", link="L", portal=PORTAL)
+    assert text.count("files: none listed") == 2
+    assert "files:" not in text.split("3. Tool")[1]  # software has no data files
+    assert text.count("SRA Toolkit") == 1
+    assert "Getting the data:\n- NCBI Sequence Read Archive (NCBI SRA): reads download" in text
+
+
+def test_record_says_how_to_get_the_data_after_access():
+    doc = load("record_sdy2746.json")["hits"][0]
+    text = render_record(doc, PORTAL)
+    note = "how to get the data: files download from ImmPort after signing in with a free ImmPort account."
+    assert text.index("conditionsOfAccess: Closed") < text.index(note) < text.index("description:")

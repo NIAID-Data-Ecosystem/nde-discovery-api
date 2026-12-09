@@ -100,6 +100,30 @@ def normalize_date(value: str, *, end: bool) -> str:
     return f"{year}-12-31" if end else f"{year}-01-01"
 
 
+# Repositories whose download links (distribution.contentUrl) lead to a web page or a metadata
+# service rather than to files. GEO series link only to their page, but GEO samples also link
+# their supplementary files, so GEO is excluded for every type but Sample.
+PAGE_LINK_REPOSITORIES = (
+    "NCBI BioProject",
+    "Omics Discovery Index (OmicsDI)",
+    "ProteomeXchange",
+    "Mass Spectrometry Interactive Virtual Environment (MassIVE)",
+    "NICHD Data and Specimen Hub (NICHD DASH)",
+    "Project Tycho",
+)
+GEO_NAME = "NCBI Gene Expression Omnibus (NCBI GEO)"
+FILES_CLAUSE = (
+    "(_exists_:distribution.contentUrl"
+    " AND NOT includedInDataCatalog.name:(" + " OR ".join(f'"{r}"' for r in PAGE_LINK_REPOSITORIES) + ")"
+    f' AND NOT (includedInDataCatalog.name:"{GEO_NAME}" AND NOT @type:"Sample"))'
+)
+
+
+def with_files_clause(extra_filter: str) -> str:
+    """Add the files-only clause: records that link straight to files, not only to a page."""
+    return " AND ".join(part for part in (extra_filter, FILES_CLAUSE) if part)
+
+
 def build_filter(
     *,
     filters: dict[str, str | list[str]] | None = None,
