@@ -7,8 +7,10 @@ short descriptions in search results, capped lists, and dropped bookkeeping keys
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlparse
 
 from nde_mcp.query import portal_record_url
 
@@ -57,6 +59,10 @@ HIT_FIELDS = (
     "description",
     "includedInDataCatalog.name",
     "conditionsOfAccess",
+    "url",
+    "distribution.contentUrl",
+    "distribution.encodingFormat",
+    "distribution.name",
     "infectiousAgent.name",
     "species.name",
     "healthCondition.name",
@@ -84,6 +90,167 @@ _HIT_FACTS = (
 )
 
 
+# --------------------------------------------------------------------------- files and downloads
+
+# Download links that lead to a web page or a metadata service rather than to files. Matches
+# query.PAGE_LINK_REPOSITORIES; a link to the record's own landing page counts as a page too.
+_PAGE_LINK_RE = re.compile(
+    r"/geo/query/acc\.cgi|ncbi\.nlm\.nih\.gov/bioproject/|ebi\.ac\.uk/ena/browser/view/|omicsdi\.org/ws/"
+    r"|massive\.ucsd\.edu/ProteoSAFe/dataset\.jsp|dash\.nichd\.nih\.gov/(?:dataset|study)/|tycho\.pitt\.edu/dataset/",
+    re.IGNORECASE,
+)
+_FORMAT_NAMES = {
+    "text/csv": "CSV",
+    "text/tab-separated-values": "TSV",
+    "text/plain": "text",
+    "text/html": "HTML",
+    "text/xml": "XML",
+    "application/xml": "XML",
+    "application/json": "JSON",
+    "application/zip": "ZIP",
+    "application/x-zip-compressed": "ZIP",
+    "application/gzip": "GZIP",
+    "application/x-gzip": "GZIP",
+    "application/pdf": "PDF",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "XLSX",
+    "application/vnd.ms-excel": "XLS",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "DOCX",
+    "application/msword": "DOC",
+    "application/x-stata-syntax": "Stata",
+    "application/x-stata": "Stata",
+    "application/x-spss-sav": "SPSS",
+    "application/x-r-data": "RData",
+    "application/octet-stream": "binary",
+    "image/jpeg": "JPEG",
+    "image/png": "PNG",
+    "image/tiff": "TIFF",
+}
+_MIME_TOP = {"application", "text", "image", "audio", "video", "model", "chemical", "multipart"}
+_EXTENSIONS = {
+    "bam", "bed", "cif", "csv", "doc", "docx", "dta", "fa", "faa", "fasta", "fastq", "fcs", "fna", "fq",
+    "gb", "gbk", "gff", "gtf", "h5", "h5ad", "hdf5", "ipynb", "jpeg", "jpg", "json", "loom", "mat", "mtx",
+    "mzml", "nc", "parquet", "pdb", "pdf", "png", "py", "r", "rdata", "rds", "sas7bdat", "sav", "tab",
+    "tar", "tif", "tiff", "tsv", "txt", "vcf", "xls", "xlsx", "xml", "zip",
+}
+_COMPRESSED = {"gz", "bz2", "xz", "zip"}
+
+# How to get the data from repositories whose records link no files, or only a page, or that
+# need a sign-in or a request.
+DOWNLOAD_NOTES = {
+    "NCBI Sequence Read Archive (NCBI SRA)": (
+        "reads download with NCBI's SRA Toolkit (prefetch, then fasterq-dump) using the run "
+        "accessions (SRR...) on the SRA page; ENA also serves most runs as FASTQ files."
+    ),
+    "NCBI BioProject": (
+        "a BioProject groups other records: its data are in the SRA runs, GEO series, assemblies or "
+        "other records linked from its NCBI or ENA page."
+    ),
+    "NCBI Gene Expression Omnibus (NCBI GEO)": (
+        "processed and supplementary files are on the GEO page and its FTP folder; raw reads, if any, "
+        "are in SRA, linked from that page."
+    ),
+    "NCBI Database of Genotypes and Phenotypes (NCBI dbGaP)": (
+        "individual-level data are controlled access and need an approved data access request "
+        "through dbGaP."
+    ),
+    "Immunology Database and Analysis Portal (ImmPort)": "files download from ImmPort after signing in with a free ImmPort account.",
+    "ImmuneSpace": "files download from ImmPort after signing in with a free ImmPort account.",
+    "Vivli": "clinical trial data are requested through Vivli, and requests are reviewed before access.",
+    "Mendeley Data": "files are listed on the dataset's Mendeley Data page.",
+    "Harvard Dataverse": "files are on the dataset's Dataverse page; restricted files need an access request.",
+    "Omics Discovery Index (OmicsDI)": (
+        "the link is OmicsDI's metadata; the data are in the original repository (such as PRIDE or "
+        "MassIVE), linked from the OmicsDI page."
+    ),
+    "ProteomeXchange": (
+        "the data are in the member repository that holds the dataset (such as PRIDE or MassIVE), "
+        "linked from its page."
+    ),
+    "Mass Spectrometry Interactive Virtual Environment (MassIVE)": "files are on the MassIVE dataset page, which links to its FTP folder.",
+    "NICHD Data and Specimen Hub (NICHD DASH)": "data are requested through DASH, and requests are reviewed before access.",
+}
+
+
+def short_format(value: Any) -> str:
+    """A file format as a short name: CSV for text/csv, XLSX for the spreadsheet MIME type."""
+    text = str(value).strip()
+    low = text.lower()
+    if low in _FORMAT_NAMES:
+        return _FORMAT_NAMES[low]
+    top, _, sub = low.partition("/")
+    if sub and top in _MIME_TOP:
+        sub = re.sub(r"^(?:vnd\.|x-)", "", sub)
+        return sub.upper() if len(sub) <= 5 else sub[:24]
+    if re.fullmatch(r"[a-z0-9]{1,10}", low):
+        return low.upper()
+    return text[:24]
+
+
+def _format_from_url(url: str) -> str | None:
+    parts = urlparse(url).path.rsplit("/", 1)[-1].lower().split(".")
+    if len(parts) < 2:
+        return None
+    ext = parts[-1]
+    if ext in _COMPRESSED and len(parts) > 2 and parts[-2] in _EXTENSIONS:
+        return f"{parts[-2]}.{ext}".upper()
+    return ext.upper() if ext in _EXTENSIONS else None
+
+
+def file_links(doc: dict[str, Any]) -> tuple[list[str | None], int, list[str | None]]:
+    """The record's download links, sorted out: formats of links straight to files, the number of
+    links that only lead to a page, and formats of files listed with no link."""
+    landing = str(doc.get("url") or "").rstrip("/")
+    files: list[str | None] = []
+    unlinked: list[str | None] = []
+    pages = 0
+    for item in as_list(doc.get("distribution")):
+        if not isinstance(item, dict):
+            continue
+        url = str(item.get("contentUrl") or "").strip()
+        fmt = short_format(item["encodingFormat"]) if item.get("encodingFormat") else None
+        if not url:
+            if fmt or item.get("name"):
+                unlinked.append(fmt)
+        elif url.rstrip("/") == landing or _PAGE_LINK_RE.search(url):
+            pages += 1
+        else:
+            files.append(fmt or _format_from_url(url))
+    return files, pages, unlinked
+
+
+def _count_formats(count: int, noun: str, formats: list[str | None]) -> str:
+    text = f"{count} {noun}{'' if count == 1 else 's'}"
+    counted = Counter(f for f in formats if f)
+    shown = [f for f, _ in counted.most_common(4)]
+    if shown:
+        more = len(counted) - len(shown)
+        text += " (" + ", ".join(shown) + (f", +{more} more" if more else "") + ")"
+    return text
+
+
+def files_summary(doc: dict[str, Any]) -> str:
+    """One phrase on whether the record links straight to files."""
+    files, pages, unlinked = file_links(doc)
+    if files:
+        return _count_formats(len(files), "link", files)
+    if unlinked:
+        return _count_formats(len(unlinked), "file", unlinked) + " listed without links"
+    if pages:
+        return "none linked; only the repository's page"
+    return "none listed"
+
+
+def download_notes(doc: dict[str, Any]) -> list[tuple[str, str]]:
+    """(repository, how to get its data) for the record's repositories that need a note."""
+    catalogs = [c.get("name") if isinstance(c, dict) else c for c in as_list(doc.get("includedInDataCatalog"))]
+    return [(str(name), DOWNLOAD_NOTES[str(name)]) for name in dict.fromkeys(catalogs) if str(name) in DOWNLOAD_NOTES]
+
+
+# --------------------------------------------------------------------------- search results
+
+_NO_FILES_TYPES = {"ComputationalTool", "ResourceCatalog"}
+
+
 def render_hit(number: int, hit: dict[str, Any], portal: str) -> str:
     record_id = str(hit.get("_id", ""))
     meta = [str(hit.get("@type") or "record")]
@@ -97,7 +264,12 @@ def render_hit(number: int, hit: dict[str, Any], portal: str) -> str:
         f"   {' · '.join(meta)}",
         f"   id: {record_id} · {portal_record_url(portal, record_id)}",
     ]
-    facts = [f"{label}: {text}" for label, key, limit in _HIT_FACTS if (text := names(hit.get(key), limit))]
+    facts = []
+    for label, key, limit in _HIT_FACTS:
+        if text := names(hit.get(key), limit):
+            facts.append(f"{label}: {text}")
+        if key == "conditionsOfAccess" and hit.get("@type") not in _NO_FILES_TYPES:
+            facts.append(f"files: {files_summary(hit)}")
     if facts:
         lines.append("   " + " · ".join(facts))
     description = hit.get("description") or hit.get("abstract")
@@ -136,6 +308,9 @@ def render_search(
         head = f"{total:,} records match; showing {first}-{last}, {order}."
     parts = [head, f"Portal search: {link}"]
     parts += [render_hit(offset + i + 1, hit, portal) for i, hit in enumerate(hits)]
+    notes = dict(note for hit in hits for note in download_notes(hit))
+    if notes:
+        parts.append("Getting the data:\n" + "\n".join(f"- {name}: {note}" for name, note in notes.items()))
     if last < min(total, 10_000):
         parts.append(f"More: call again with offset={last}.")
     return "\n\n".join(parts)
@@ -232,9 +407,8 @@ _FIRST = (
     "conditionsOfAccess",
     "isAccessibleForFree",
     "license",
-    "description",
-    "abstract",
 )
+_THEN = ("description", "abstract")
 
 
 def _clean(value: dict[str, Any], *, nested: bool) -> dict[str, Any]:
@@ -332,7 +506,11 @@ def render_record(doc: dict[str, Any], portal: str, limits: Limits = DEFAULT_LIM
     if "abstract" in d and "description" in d and _repeats(d["abstract"], d["description"]):
         del d["abstract"]
     out = [f"id: {record_id}", f"portal: {portal_record_url(portal, record_id)}"]
-    for key in [k for k in _FIRST if k in d] + sorted(k for k in d if k not in _FIRST):
+    for key in [k for k in _FIRST if k in d]:
+        _block(key, d[key], limits, 0, out)
+    if notes := download_notes(doc):
+        out.append("how to get the data: " + " ".join(note for _, note in notes))
+    for key in [k for k in _THEN if k in d] + sorted(k for k in d if k not in _FIRST and k not in _THEN):
         _block(key, d[key], limits, 0, out)
     text = "\n".join(out)
     if len(text) > limits.total:

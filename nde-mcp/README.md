@@ -32,7 +32,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 
 | Tool | What it answers | API call |
 |---|---|---|
-| `search_resources` | Find records by keyword, Lucene query, or meaning (`semantic`), with filters, types, dates, sort and paging | `/v1/query` with `fields`, `extra_filter` and optionally `use_ai_search` |
+| `search_resources` | Find records by keyword, Lucene query, or meaning (`semantic`), with filters, types, dates, sort and paging. Each result says whether it links straight to files; `files_only` keeps only those | `/v1/query` with `fields`, `extra_filter` and optionally `use_ai_search` |
 | `get_resource` | One record's full metadata, or only the `fields` you name | `/v1/query?q=_id:"<id>"`, the same call the portal makes |
 | `count_by_field` | "How many" questions: counts by repository, pathogen, species, year and so on, and the exact values to use in filters | `/v1/query?size=0&facets=…&hist=…` |
 | `list_repositories` | Which sources NDE harvests, how many records each has, and when each was harvested | catalog facet plus `/v1/metadata` (cached) |
@@ -40,6 +40,10 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 
 Each tool returns compact text written for a model to read. The server also sends instructions
 that tell clients how the tools fit together.
+
+It also offers four starter prompts, which clients show as ready-made requests (Claude Code as
+`/mcp__nde__<name>`): `get_started`, `find_datasets` (a topic), `get_the_data` (a record) and
+`size_up_topic` (a topic).
 
 ## Configuration
 
@@ -116,6 +120,15 @@ connected.
   never returns them. The tool says both things in its output.
 - **Matching repositories rank first.** The API boosts ResourceCatalog records, as the portal
   expects. The tool description tells the model it can leave them out with `types`.
+- **A download link isn't always a file.** NDE stores no files; records describe data held
+  elsewhere. `distribution.contentUrl` points straight at files for Figshare, Zenodo, PDB, Dryad,
+  Harvard Dataverse and others, but at a web page for GEO series, BioProject, MassIVE, NICHD DASH
+  and Project Tycho, and at a metadata service for OmicsDI and ProteomeXchange. GEO samples link
+  both their page and their supplementary files. Search results therefore sort each record's links
+  into files and pages, and `files_only` excludes the page-only repositories (GEO except for
+  Samples). Results and records add short notes on getting data from repositories that link no
+  files or need a sign-in or a request, such as SRA, dbGaP and ImmPort. The portal can't express
+  `files_only`, so its links show every match.
 - **Debug parameters** (`explain`, `raw`, `rawquery`, `dev`) are never sent.
 - **Test questions:** six questions (repository rankings, a COVID-19 trend, RSV transcriptomics,
   malaria vaccine trials, phylogenetics software, parasite repositories) were all answered from
