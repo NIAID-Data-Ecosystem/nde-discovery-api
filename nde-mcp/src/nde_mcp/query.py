@@ -124,24 +124,66 @@ def with_files_clause(extra_filter: str) -> str:
     return " AND ".join(part for part in (extra_filter, FILES_CLAUSE) if part)
 
 
+_PMID_RE = re.compile(r"^(?:pmid\s*:?\s*)?(\d{1,9})$", re.IGNORECASE)
+_DOI_RE = re.compile(r"(10\.\d{4,9}/\S+)")
+
+
+def _phrase(text: str) -> str:
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def paper_clause(value: str) -> str:
+    """Records linked to a paper given by PubMed id or DOI: ones that cite it, are cited by it or
+    are based on it, or that have that DOI themselves. `citation.doi` and `citedBy.doi` are
+    case-sensitive keyword fields, so the DOI is tried as given and in lower and upper case."""
+    text = value.strip()
+    if match := _PMID_RE.match(text):
+        pmid = _phrase(match.group(1))
+        return f"(citation.pmid:{pmid} OR citedBy.pmid:{pmid} OR isBasedOn.pmid:{pmid})"
+    if match := _DOI_RE.search(text):
+        doi = match.group(1).rstrip(".,;")
+        variants = " OR ".join(_phrase(v) for v in dict.fromkeys([doi, doi.lower(), doi.upper()]))
+        phrase = _phrase(doi)
+        return f"(citation.doi:({variants}) OR citedBy.doi:({variants}) OR isBasedOn.doi:{phrase} OR doi:{phrase})"
+    raise QueryInputError(
+        f"{value!r} is not a PubMed id or a DOI. Give a PMID such as 29942094 or a DOI such as "
+        "10.1038/s41591-018-0045-3 (a doi.org link works too)."
+    )
+
+
+def combine_clauses(*parts: str) -> str:
+    return " AND ".join(part for part in parts if part)
+
+
+def _value_list(raw_values: str | list[str] | None) -> list[str]:
+    values = [raw_values] if isinstance(raw_values, str) else list(raw_values or [])
+    return [v for v in (str(x).strip() for x in values) if v]
+
+
 def build_filter(
     *,
     filters: dict[str, str | list[str]] | None = None,
     types: list[str] | None = None,
     date_from: str | None = None,
     date_to: str | None = None,
+    exclude: dict[str, str | list[str]] | None = None,
 ) -> str:
-    """Build the `extra_filter` string; fields are AND-ed, values of one field OR-ed."""
+    """Build the `extra_filter` string; fields are AND-ed, values of one field OR-ed, and
+    excluded values leave out every record that has any of them."""
     clauses: list[str] = []
     if types:
         clauses.append("(@type:(" + " OR ".join(f'"{t}"' for t in dict.fromkeys(types)) + "))")
     for raw_field, raw_values in (filters or {}).items():
         field = check_field(raw_field)
-        values = [raw_values] if isinstance(raw_values, str) else list(raw_values or [])
-        values = [v for v in (str(x).strip() for x in values) if v]
+        values = _value_list(raw_values)
         if not values:
             continue
         clauses.append(f"({field}:(" + " OR ".join(lucene_value(v) for v in values) + "))")
+    for raw_field, raw_values in (exclude or {}).items():
+        field = check_field(raw_field)
+        values = _value_list(raw_values)
+        if values:
+            clauses.append(f"(NOT {field}:(" + " OR ".join(lucene_value(v) for v in values) + "))")
     if date_from or date_to:
         low = f'"{normalize_date(date_from, end=False)}"' if date_from else "*"
         high = f'"{normalize_date(date_to, end=True)}"' if date_to else "*"
@@ -190,12 +232,66 @@ def repository_aliases(names: list[str]) -> dict[str, set[str]]:
     return index
 
 
+def _abbreviations(name: str) -> list[str]:
+    match = _TRAILING_ABBREVIATION.search(name)
+    if not match:
+        return []
+    abbreviation = match.group(1).strip()
+    return [abbreviation, abbreviation[5:]] if abbreviation.startswith("NCBI ") else [abbreviation]
+
+
+def _loose_repository_matches(value: str, names: list[str]) -> set[str]:
+    """Repositories an older or longer form of a name points to: one whose abbreviation (four or
+    more characters, matched case-sensitively, so a plain word like "node" doesn't count) appears
+    as a word in it ("ImmPort - Bioinformatics For the Future of Immunology"), or one whose name
+    contains it ("The Database of Genotypes and Phenotypes")."""
+    found = {
+        name
+        for name in names
+        for abbreviation in _abbreviations(name)
+        if len(abbreviation) >= 4 and re.search(rf"(?<![A-Za-z0-9]){re.escape(abbreviation)}(?![A-Za-z0-9])", value)
+    }
+    stripped = re.sub(r"^the ", "", _alias_key(value))
+    if len(stripped) >= 12:
+        found |= {name for name in names if stripped in _alias_key(name)}
+    return found
+
+
 def resolve_repository(value: str, names: list[str], index: dict[str, set[str]]) -> str:
     """The exact repository name a value stands for, or the value unchanged."""
     if value in names or "*" in value or "?" in value:
         return value
-    matches = index.get(_alias_key(value)) or set()
-    return next(iter(matches)) if len(matches) == 1 else value
+    key = _alias_key(value)
+    matches = index.get(key) or set()
+    if len(matches) == 1:
+        return next(iter(matches))
+    loose = _loose_repository_matches(value, names)
+    return next(iter(loose)) if len(loose) == 1 else value
+
+
+def suggest_repositories(value: str, names: list[str], index: dict[str, set[str]], limit: int = 3) -> list[str]:
+    """The repository names closest to a value that matched none."""
+    key = _alias_key(value)
+    found = sorted(_loose_repository_matches(value, names))
+    close = difflib.get_close_matches(key, list(index), n=limit * 2, cutoff=0.5)
+    for alias in close:
+        found += sorted(index[alias])
+    return list(dict.fromkeys(found))[:limit]
+
+
+def rank_values(value: str, terms: list[tuple[str, int]], limit: int = 5) -> list[tuple[str, int]]:
+    """Facet values most like `value`: spelling similarity plus shared words."""
+    want = value.lower().strip("*")
+    want_words = set(re.findall(r"[a-z0-9]+", want))
+
+    def score(term: str) -> float:
+        low = term.lower()
+        words = set(re.findall(r"[a-z0-9]+", low))
+        overlap = len(want_words & words) / len(want_words) if want_words else 0.0
+        return difflib.SequenceMatcher(None, want, low).ratio() + overlap
+
+    ranked = sorted(terms, key=lambda item: score(item[0]), reverse=True)
+    return [item for item in ranked if score(item[0]) >= 0.5][:limit]
 
 
 def visible_fields(mapping: dict[str, Any]) -> list[str]:
