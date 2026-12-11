@@ -150,7 +150,7 @@ async def test_files_only_filters_the_api_but_not_the_portal_link(server, fake_a
     assert params["extra_filter"].startswith('(@type:("Dataset")) AND (_exists_:distribution.contentUrl')
     assert "distribution.contentUrl" in params["fields"]
     text = text_of(result)
-    assert "can't limit a search to records with files" in text
+    assert "The portal link leaves out exclude, paper and files_only" in text
     link = text.split("Portal search: ")[1].split("\n")[0]
     assert "_exists_" not in link and "filters=%28%40type" in link
 
@@ -172,3 +172,130 @@ async def test_starter_prompts(server):
         assert topic.name == "topic" and topic.required and topic.description
         result = await client.get_prompt("find_datasets", {"topic": "malaria drug resistance"})
     assert "about malaria drug resistance." in result.messages[0].content.text
+
+
+async def test_unknown_repository_names_stop_with_suggestions(server, fake_api):
+    fake_api.on("/query", json=load("repository_counts.json"), when=lambda p: p.get("facets") == "includedInDataCatalog.name")
+    async with Client(server) as client:
+        result = await client.call_tool("search_resources", {"query": "influenza", "filters": {"includedInDataCatalog.name": "Zenodoo"}})
+    assert result.is_error
+    assert 'No repository is named "Zenodoo". Closest: "Zenodo"' in text_of(result)
+    searches = [r for r in fake_api.requests if r.url.path == "/v1/query" and "facets" not in r.url.params]
+    assert not searches  # it stopped before searching
+
+
+async def test_exclude_and_paper_reach_the_api_but_not_the_portal(server, fake_api):
+    fake_api.on("/query", json=load("search_influenza.json"))
+    fake_api.on("/query", json=load("repository_counts.json"), when=lambda p: p.get("facets") == "includedInDataCatalog.name")
+    async with Client(server) as client:
+        result = await client.call_tool(
+            "search_resources",
+            {"query": "influenza", "exclude": {"includedInDataCatalog.name": "figshare", "species": ["Mus musculus"]}, "paper": "PMID: 29942094"},
+        )
+    assert not result.is_error, text_of(result)
+    extra = fake_api.params()["extra_filter"]
+    assert '(NOT includedInDataCatalog.name:("Figshare"))' in extra
+    assert '(NOT species.name:("Mus musculus"))' in extra
+    assert '(citation.pmid:"29942094" OR citedBy.pmid:"29942094" OR isBasedOn.pmid:"29942094")' in extra
+    text = text_of(result)
+    assert 'Repository "figshare" was read as "Figshare".' in text
+    link = text.split("Portal search: ")[1].split("\n")[0]
+    assert "NOT" not in link and "citation" not in link
+
+
+async def test_bad_paper_ids_are_refused(server, fake_api):
+    async with Client(server) as client:
+        result = await client.call_tool("search_resources", {"paper": "a paper about flu"})
+    assert result.is_error and "not a PubMed id or a DOI" in text_of(result)
+
+
+async def test_empty_results_name_the_value_and_suggest_real_ones(server, fake_api):
+    fake_api.on("/query", json={"total": 0, "hits": []})
+    suggestions = {"total": 9, "hits": [], "facets": {"species.name": {"terms": [{"term": "homo sapiens", "count": 900}, {"term": "mus musculus", "count": 400}]}}}
+    fake_api.on("/query", json=suggestions, when=lambda p: "facets" in p)
+    async with Client(server) as client:
+        result = await client.call_tool("search_resources", {"query": "influenza", "filters": {"species": "Homo sapien"}})
+    text = text_of(result)
+    assert 'No NDE record has species.name "Homo sapien". Closest values: "homo sapiens" (900).' in text
+    assert "mus musculus" not in text
+
+
+async def test_empty_results_from_a_combination_say_so(server, fake_api):
+    fake_api.on("/query", json={"total": 0, "hits": []})
+    fake_api.on("/query", json={"total": 5, "hits": []}, when=lambda p: p.get("q") == "__all__")
+    async with Client(server) as client:
+        result = await client.call_tool("count_by_field", {"fields": ["species"], "query": "influenza", "filters": {"species": "Homo sapiens"}})
+    assert "it is the combination" in text_of(result)
+
+
+async def test_get_resource_takes_several_ids(server, fake_api):
+    record = load("record_sdy2746.json")["hits"][0]
+    other = dict(record, _id="sdy9999", name="Another study")
+    fake_api.on("/query", json={"total": 2, "hits": [other, record]})
+    async with Client(server) as client:
+        result = await client.call_tool("get_resource", {"id": ["SDY2746", "sdy9999", "sdy0000"]})
+    assert not result.is_error, text_of(result)
+    params = fake_api.params()
+    assert params["q"] == '_id:("sdy2746" OR "sdy9999" OR "sdy0000")' and params["size"] == "3"
+    assert "conditionsOfAccess" in params["fields"] and "distribution.contentUrl" in params["fields"]
+    text = text_of(result)
+    assert text.startswith("2 of 3 records, as summaries") and "Not found: sdy0000." in text
+    assert text.index("id: sdy2746") < text.index("id: sdy9999")  # in the order asked for
+    assert len(text) < 2 * 4200
+
+
+async def test_get_resource_caps_the_number_of_ids(server):
+    async with Client(server) as client:
+        result = await client.call_tool("get_resource", {"id": [f"sdy{i}" for i in range(25)]})
+    assert result.is_error and "at most 20" in text_of(result)
+
+
+async def test_usage_log_records_each_call(fake_api, tmp_path):
+    import json
+
+    import httpx2
+
+    from nde_mcp.api import NDEClient
+    from nde_mcp.server import build_server
+    from nde_mcp.usage import UsageLog
+
+    from .conftest import SETTINGS
+
+    path = tmp_path / "usage.jsonl"
+    client_api = NDEClient(SETTINGS, transport=httpx2.MockTransport(fake_api.handler))
+    server = build_server(SETTINGS, client_api, usage=UsageLog(str(path)))
+    fake_api.on("/query", json=load("search_influenza.json"))
+    async with Client(server) as client:
+        await client.call_tool("search_resources", {"query": "influenza"})
+        fake_api.on("/query", json={"total": 0, "hits": []})
+        await client.call_tool("count_by_field", {"fields": ["species"], "query": "nothing like this"})
+        await client.call_tool("search_resources", {"filters": {"no_such_field": "x"}})
+    entries = [json.loads(line) for line in path.read_text().splitlines()]
+    assert [(e["tool"], e["outcome"]) for e in entries] == [
+        ("search_resources", "ok"),
+        ("count_by_field", "zero"),
+        ("search_resources", "error"),
+    ]
+    assert entries[0]["total"] == load("search_influenza.json")["total"] and "args" not in entries[0]
+    assert "nothing like this" in entries[1]["args"] and "ms" in entries[1]
+
+
+def test_server_has_the_nde_icon(server):
+    assert server.icons and server.icons[0].src == "https://portal.test/favicon.png"
+
+
+async def test_empty_results_fall_back_to_common_values_for_abbreviations(server, fake_api):
+    fake_api.on("/query", json={"total": 0, "hits": []})
+    common = {"total": 9, "hits": [], "facets": {"species.name": {"terms": [{"term": "homo sapiens", "count": 900}]}}}
+    fake_api.on("/query", json=common, when=lambda p: "facets" in p)
+    async with Client(server) as client:
+        result = await client.call_tool("search_resources", {"filters": {"species": "HSA"}})
+    assert 'Commonest values among records that mention those words: "homo sapiens" (900).' in text_of(result)
+
+
+async def test_paper_only_searches_have_no_portal_link(server, fake_api):
+    fake_api.on("/query", json=load("search_influenza.json"))
+    async with Client(server) as client:
+        result = await client.call_tool("search_resources", {"paper": "29942094"})
+    text = text_of(result)
+    assert "Portal search:" not in text and "The portal link leaves out" not in text

@@ -292,7 +292,7 @@ def render_search(
     offset: int,
     semantic: bool,
     sort: str,
-    link: str,
+    link: str | None,
     portal: str,
 ) -> str:
     total = int(data.get("total") or 0)
@@ -305,8 +305,8 @@ def render_search(
         )
     else:
         order = "most relevant first" if sort == "relevance" else f"{sort} first"
-        head = f"{total:,} records match; showing {first}-{last}, {order}."
-    parts = [head, f"Portal search: {link}"]
+        head = f"{total:,} {'record matches' if total == 1 else 'records match'}; showing {first}-{last}, {order}."
+    parts = [head, f"Portal search: {link}"] if link else [head]
     parts += [render_hit(offset + i + 1, hit, portal) for i, hit in enumerate(hits)]
     notes = dict(note for hit in hits for note in download_notes(hit))
     if notes:

@@ -10,6 +10,7 @@ dependencies = [
 
 [project.scripts]
 nde-mcp = "nde_mcp.server:main"
+nde-mcp-usage = "nde_mcp.usage:main"
 
 [dependency-groups]
 dev = [

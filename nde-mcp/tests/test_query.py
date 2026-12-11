@@ -131,3 +131,62 @@ def test_files_only_clause_keeps_geo_samples():
     combined = with_files_clause('(@type:("Dataset"))')
     assert combined.startswith('(@type:("Dataset")) AND (_exists_:distribution.contentUrl AND NOT includedInDataCatalog.name:(')
     assert combined.endswith('AND NOT (includedInDataCatalog.name:"NCBI Gene Expression Omnibus (NCBI GEO)" AND NOT @type:"Sample"))')
+
+
+NAMES = [
+    "Immunology Database and Analysis Portal (ImmPort)",
+    "NCBI Database of Genotypes and Phenotypes (NCBI dbGaP)",
+    "NCBI Gene Expression Omnibus (NCBI GEO)",
+    "National Omics Data Encyclopedia (NODE)",
+    "Human Cell Atlas (HCA)",
+    "Zenodo",
+]
+
+
+def test_older_repository_names_resolve():
+    from nde_mcp.query import repository_aliases, resolve_repository
+
+    index = repository_aliases(NAMES)
+    assert resolve_repository("ImmPort - Bioinformatics For the Future of Immunology", NAMES, index) == NAMES[0]
+    assert resolve_repository("The Database of Genotypes and Phenotypes", NAMES, index) == NAMES[1]
+    assert resolve_repository("NCBI", NAMES, index) == "NCBI"  # more than one fits
+    assert resolve_repository("Lymph node atlas", NAMES, index) == "Lymph node atlas"  # "node" is a word, not NODE
+
+
+def test_unknown_repository_names_get_suggestions():
+    from nde_mcp.query import repository_aliases, suggest_repositories
+
+    index = repository_aliases(NAMES)
+    assert suggest_repositories("Zenodoo", NAMES, index)[0] == "Zenodo"
+
+
+def test_build_filter_excludes_values():
+    from nde_mcp.query import build_filter
+
+    assert build_filter(filters={"species.name": "Homo sapiens"}, exclude={"includedInDataCatalog.name": ["Figshare"]}) == (
+        '(species.name:("Homo sapiens")) AND (NOT includedInDataCatalog.name:("Figshare"))'
+    )
+    assert build_filter(exclude={"healthCondition.name": ["lymphoma", "leukemia"]}) == '(NOT healthCondition.name:("lymphoma" OR "leukemia"))'
+
+
+def test_paper_clause_reads_pmids_and_dois():
+    import pytest
+
+    from nde_mcp.query import QueryInputError, paper_clause
+
+    pmid = '(citation.pmid:"29942094" OR citedBy.pmid:"29942094" OR isBasedOn.pmid:"29942094")'
+    assert paper_clause("29942094") == pmid
+    assert paper_clause("PMID: 29942094") == pmid
+    doi = paper_clause("https://doi.org/10.1038/S41591-018-0045-3.")
+    assert 'citation.doi:("10.1038/S41591-018-0045-3" OR "10.1038/s41591-018-0045-3")' in doi
+    assert 'doi:"10.1038/S41591-018-0045-3"' in doi
+    with pytest.raises(QueryInputError):
+        paper_clause("a paper about flu")
+
+
+def test_rank_values_prefers_close_spellings():
+    from nde_mcp.query import rank_values
+
+    ranked = rank_values("lung cancer", [("covid-19", 500), ("lung carcinoma", 73), ("lung adenocarcinoma", 20)])
+    assert ranked[0] == ("lung carcinoma", 73)
+    assert ("covid-19", 500) not in ranked

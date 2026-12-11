@@ -32,9 +32,9 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 
 | Tool | What it answers | API call |
 |---|---|---|
-| `search_resources` | Find records by keyword, Lucene query, or meaning (`semantic`), with filters, types, dates, sort and paging. Each result says whether it links straight to files; `files_only` keeps only those | `/v1/query` with `fields`, `extra_filter` and optionally `use_ai_search` |
-| `get_resource` | One record's full metadata, or only the `fields` you name | `/v1/query?q=_id:"<id>"`, the same call the portal makes |
-| `count_by_field` | "How many" questions: counts by repository, pathogen, species, year and so on, and the exact values to use in filters | `/v1/query?size=0&facets=…&hist=…` |
+| `search_resources` | Find records by keyword, Lucene query, or meaning (`semantic`), with filters, `exclude`, types, dates, sort and paging, or by `paper` (a PMID or DOI). Each result says whether it links straight to files; `files_only` keeps only those | `/v1/query` with `fields`, `extra_filter` and optionally `use_ai_search` |
+| `get_resource` | One record's full metadata, or only the `fields` you name; or up to 20 records at once, as summaries unless `fields` says otherwise | `/v1/query?q=_id:"<id>"`, the same call the portal makes |
+| `count_by_field` | "How many" questions: counts by repository, pathogen, species, year and so on, and the exact values to use in filters. It takes the same filters, `exclude`, `paper` and `files_only` as search | `/v1/query?size=0&facets=…&hist=…` |
 | `list_repositories` | Which sources NDE harvests, how many records each has, and when each was harvested | catalog facet plus `/v1/metadata` (cached) |
 | `find_fields` | Field paths, and how each one matches | `/v1/metadata/fields` (cached) |
 
@@ -44,6 +44,10 @@ that tell clients how the tools fit together.
 It also offers four starter prompts, which clients show as ready-made requests (Claude Code as
 `/mcp__nde__<name>`): `get_started`, `find_datasets` (a topic), `get_the_data` (a record) and
 `size_up_topic` (a topic).
+
+A search or count that finds nothing says why: which filter value no record has, with the closest
+real values, or that the values exist but not in that combination. A repository name that matches
+none stops the call with the closest names, instead of returning nothing.
 
 ## Configuration
 
@@ -56,6 +60,7 @@ The server always uses the production API and portal; there is no setting to poi
 | `LOG_LEVEL` | `INFO` | also the HTTP server's; `WARNING` drops its line per request |
 | `NDE_MCP_ALLOWED_HOSTS` | (unset) | HTTP mode only: comma-separated `Host` values to accept, such as `api.data.niaid.nih.gov` |
 | `NDE_MCP_ALLOWED_ORIGINS` | (unset) | HTTP mode only: comma-separated `Origin` values to accept. Requests without an `Origin` header, which most non-browser clients send, are always accepted |
+| `NDE_MCP_USAGE_LOG` | (unset) | a file to append one JSON line per tool call to; see [Usage log](#usage-log) |
 
 Each request to the API has the User-Agent `nde-mcp/<version>`, so the API's logs show which
 traffic came from this server.
@@ -84,6 +89,20 @@ The image runs as a non-root user and needs about 60 MB of memory. `/health` ans
 - claude.ai custom connectors call from Anthropic's cloud, so the URL must be public. No
   authentication is needed for public, read-only data.
 - Rate limit at the proxy or load balancer. An agent often makes 5–15 calls per question.
+
+### Usage log
+
+With `NDE_MCP_USAGE_LOG` set, the server appends one JSON line per tool call: the time, the tool,
+the calling app (from its User-Agent), the outcome (`ok`, `zero` for no results, `error` for a
+refused call, `failure` for a crash), the record count and the time taken. Arguments are kept only
+for calls that found nothing or failed, so failing questions can be read back. The log never goes
+to stderr, so it stays out of journald and syslog. Rotate it with logrotate (the server reopens
+the file after a move); under systemd, `LogsDirectory=nde-mcp` gives the service a writable
+`/var/log/nde-mcp`.
+
+```bash
+nde-mcp-usage /var/log/nde-mcp/usage.jsonl --days 7   # calls per tool, per app, per day, and the latest failures
+```
 
 ## Development
 
@@ -129,6 +148,12 @@ connected.
   Samples). Results and records add short notes on getting data from repositories that link no
   files or need a sign-in or a request, such as SRA, dbGaP and ImmPort. The portal can't express
   `files_only`, so its links show every match.
+- **Finding the data behind a paper.** About 310,000 datasets name the PubMed ids of their papers
+  in `citation.pmid`, and about 79,000 name DOIs in `citation.doi`. `paper` searches those, plus
+  `citedBy`, `isBasedOn` and the record's own `doi`. `citation.doi` and `citedBy.doi` are
+  case-sensitive keyword fields, so the DOI is tried as given and in lower and upper case.
+- **Exclusions** become `(NOT field:(...))` clauses in `extra_filter`; Elasticsearch treats a purely
+  negative clause as "everything except", so `exclude` works with or without other filters.
 - **Debug parameters** (`explain`, `raw`, `rawquery`, `dev`) are never sent.
 - **Test questions:** six questions (repository rankings, a COVID-19 trend, RSV transcriptomics,
   malaria vaccine trials, phylogenetics software, parasite repositories) were all answered from
