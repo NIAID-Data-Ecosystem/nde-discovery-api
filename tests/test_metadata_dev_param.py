@@ -10,6 +10,10 @@ WEB_DIR = Path(__file__).resolve().parents[1] / "nde-web"
 sys.path.insert(0, str(WEB_DIR))
 
 import handlers  # noqa: E402
+from biothings.web.applications import BiothingsAPI  # noqa: E402
+from biothings.web.settings import default as biothings_defaults  # noqa: E402
+from tornado.httputil import HTTPServerRequest  # noqa: E402
+from tornado.web import Application  # noqa: E402
 
 
 class _FakeMetadata:
@@ -67,6 +71,33 @@ def test_metadata_dev_param_works_when_host_allows_it():
 
     assert meta["software"] == {"python-package-info": ["tornado 6.5.3"]}
     assert meta["_indices"] == ["nde_all_test_index"]
+
+
+def test_every_metadata_url_reaches_the_dev_param_guard(monkeypatch):
+    # biothings registers its own /metadata and /v1/metadata routes with a
+    # handler that honors dev=true. Both URLs have to reach NDESourceHandler.
+    # Importing config_web extends biothings' shared APP_LIST, so give it a copy.
+    monkeypatch.setattr(
+        biothings_defaults, "APP_LIST", list(biothings_defaults.APP_LIST)
+    )
+    monkeypatch.delitem(sys.modules, "config_web", raising=False)
+    import config_web
+
+    biothings = SimpleNamespace(
+        config=SimpleNamespace(
+            APP_LIST=config_web.APP_LIST,
+            APP_PREFIX=biothings_defaults.APP_PREFIX,
+            APP_VERSION=biothings_defaults.APP_VERSION,
+        ),
+        metadata=SimpleNamespace(types=[None]),
+    )
+    app = Application(BiothingsAPI._get_handlers(biothings))
+
+    for path in ("/metadata", "/metadata/", "/v1/metadata", "/v1/metadata/"):
+        request = HTTPServerRequest(method="GET", uri=f"{path}?dev=true")
+        handler_class = app.find_handler(request).handler_class
+
+        assert issubclass(handler_class, handlers.NDESourceHandler), path
 
 
 def test_shared_config_keeps_metadata_dev_off():
