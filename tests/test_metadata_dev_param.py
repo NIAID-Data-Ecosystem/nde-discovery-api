@@ -41,6 +41,7 @@ def _metadata_response(config, dev=True):
         )
     )
     handler.metadata = _FakeMetadata()
+    handler.pipeline = SimpleNamespace(formatter=None)
     handler.biothing_type = None
     handler.args = SimpleNamespace(dev=dev, raw=False)
     handler.extras = lambda meta: meta
