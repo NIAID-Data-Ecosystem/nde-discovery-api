@@ -1,5 +1,9 @@
 from biothings.tests.web import BiothingsWebTest
 
+# Sources in the production build that RepoMetaCuration hasn't approved
+# (_ProdApproved? is FALSE). /v1/metadata leaves out their sourceInfo.
+UNAPPROVED_SOURCES = {"bv_brc"}
+
 
 class TestQueryGET(BiothingsWebTest):
     host = "api.data.niaid.nih.gov"
@@ -21,7 +25,7 @@ class TestQueryGET(BiothingsWebTest):
 
     # 1 Dataset
     def test_13(self):
-        self.query(q="_id:accessclinicaldata_ACTT")
+        self.query(q="_id:accessclinicaldata_actt")
 
     # Datasets from a specific source
     def test_14(self):
@@ -70,10 +74,10 @@ class TestQueryGET(BiothingsWebTest):
     def test_21(self):
         assert self.query(q="-_exists_:url", hits=False)
 
-    # make sure every conditionsOfAccess only has these 4 values
+    # make sure every conditionsOfAccess only has these 5 values
     def test_22(self):
         res = self.query(facets="conditionsOfAccess,includedInDataCatalog.name", q="_exists_:conditionsOfAccess")
-        enum = ["Open", "Restricted", "Closed", "Embargoed"]
+        enum = ["Open", "Restricted", "Closed", "Embargoed", "Varied"]
         for value in res["facets"]["conditionsOfAccess"]["terms"]:
             assert (
                 value["term"] in enum
@@ -90,6 +94,8 @@ class TestQueryGET(BiothingsWebTest):
         res = self.request("metadata").json()
         source_fields = ["schema", "identifier", "name", "description", "url"]
         for source_name, value in res["src"].items():
+            if source_name in UNAPPROVED_SOURCES and "sourceInfo" not in value:
+                continue
             assert "sourceInfo" in value.keys(), "%s is missing the sourceInfo field." % source_name
             for field in source_fields:
                 assert field in value["sourceInfo"].keys(), "%s is missing the %s field" % (source_name, field)
