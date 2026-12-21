@@ -1229,9 +1229,12 @@ class NDESourceHandler(MetadataSourceHandler):
 
     async def get(self):
         # dev=true adds the server's package inventory and index name to the
-        # response, so hosts have to opt in with ALLOW_METADATA_DEV.
+        # response, so hosts have to opt in with ALLOW_METADATA_DEV. raw=true
+        # needs the same opt-in: it returns the index name and settings, and
+        # with elasticsearch 8 the request hangs without ever responding.
         if not getattr(self.biothings.config, "ALLOW_METADATA_DEV", False):
             self.args.dev = False
+            self.args.raw = False
         if self.args.dev or self.args.raw or self.format != "json":
             await super().get()
             return
