@@ -88,7 +88,7 @@ class MetadataCacheTest(AsyncHTTPTestCase):
             metadata=self.metadata,
             notifier=_Notifier(),
             optionsets=optionsets,
-            pipeline=None,
+            pipeline=SimpleNamespace(formatter=None),
         )
         return app
 
