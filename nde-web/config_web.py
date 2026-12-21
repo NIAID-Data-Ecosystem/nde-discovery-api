@@ -32,6 +32,9 @@ ES_INDICES = {
 ES_USER_INDEX = "nde_user_profiles"
 APP_LIST += [
     (r"/{ver}/metadata/?", NDESourceHandler),
+    # biothings also serves /metadata with its stock handler. Replace that
+    # route too, or /metadata?dev=true skips the ALLOW_METADATA_DEV check.
+    (r"/{pre}/metadata/?", NDESourceHandler),
 ]
 
 # /metadata?dev=true lists every installed Python package and its version, so
